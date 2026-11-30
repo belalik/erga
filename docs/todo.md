@@ -1,9 +1,8 @@
 # TODO
 
-## Next steps (26-11-2026)
+## Next steps (30-11-2026)
 
 Any order:
-- Session, first: release 0.9.8 (`eeae658` + `ecc7d8a`: XPAC merge groups judged whole, every member read as curated; reviewed by Codex and `/code-review medium`), then route both consumers.
 - Session: the type `journal` (High), measuring both consumers first.
 - Session, smaller: the Greek manual-id hash; the measure-first batch on both consumers (merge-dropped venues, dataset title keys, TeX quotes, edited volumes; `local/xpac-measure/`); or the default-drop Low item (curate a group's default members as a merge, retiring the per-member pass).
 - Session: reshape this list to the convention (10 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
