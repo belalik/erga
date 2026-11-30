@@ -361,8 +361,23 @@ def test_each_tracked_colleague_is_judged_separately() -> None:
     assert clusters == []
 
 
-def test_build_surfaces_the_cluster(tmp_path: Path) -> None:
-    """The wiring: a contaminated fetch reaches the maintainer as a warning."""
+VENUE = {"source": {"display_name": "Journal of Psychoceramics"}}
+
+
+def stranger(work_id: str, title: str, doi: str) -> dict[str, Any]:
+    """A cluster member with a DOI, so an override can exclude it, and a
+    venue, so the build asks Crossref nothing."""
+    return {
+        **work(work_id, institutions=[PALACKY], team=[f"A500000{work_id[1:]}1"], title=title),
+        "doi": f"https://doi.org/{doi}",
+        "primary_location": VENUE,
+    }
+
+
+def cluster_warnings(
+    tmp_path: Path, extra: list[dict[str, Any]], overrides: str | None = None
+) -> list[str]:
+    """A real build over a settled career plus `extra`: its Palacký warnings."""
     (tmp_path / "erga.yml").write_text(
         "mailto: you@example.org\n"
         "authors:\n"
@@ -370,11 +385,9 @@ def test_build_surfaces_the_cluster(tmp_path: Path) -> None:
         "output:\n  path: publications.json\n",
         encoding="utf-8",
     )
-    raw = [
-        *home_corpus(),
-        work("W900", institutions=[PALACKY], team=["A5000009001"], title="Sports science I"),
-        work("W901", institutions=[PALACKY], team=["A5000009002"], title="Sports science II"),
-    ]
+    if overrides is not None:
+        (tmp_path / "overrides.yml").write_text(overrides, encoding="utf-8")
+    raw = [*home_corpus(), *extra]
     transport = FakeTransport()
     transport.add(
         f"api.openalex.org/authors/{TRACKED}",
@@ -397,7 +410,53 @@ def test_build_surfaces_the_cluster(tmp_path: Path) -> None:
         CrossrefClient(transport, mailto=config.mailto, delay=0.0, sleep=no_sleep),
         dry_run=True,
     )
-    assert [w for w in stats.warnings if "Palacký University (CZ)" in w]
+    return [w for w in stats.warnings if "Palacký University (CZ)" in w]
+
+
+STRANGERS = [
+    stranger("W900", "Sports science I", "10.9999/s1"),
+    stranger("W901", "Sports science II", "10.9999/s2"),
+]
+
+
+def test_build_surfaces_the_cluster(tmp_path: Path) -> None:
+    """The wiring: a contaminated fetch reaches the maintainer as a warning."""
+    (warning,) = cluster_warnings(tmp_path, STRANGERS)
+    assert "2 work(s)" in warning
+    assert "already excluded" not in warning
+
+
+def test_a_cluster_excluded_whole_goes_quiet(tmp_path: Path) -> None:
+    # Acting on the warning must silence it (dpsd-new, 2026-11-28), else a
+    # stranger's next work reads exactly like the handled ones.
+    excludes = "- doi: 10.9999/s1\n  exclude: true\n- doi: 10.9999/s2\n  exclude: true\n"
+    assert cluster_warnings(tmp_path, STRANGERS, excludes) == []
+
+
+def test_a_partly_excluded_cluster_counts_what_is_left(tmp_path: Path) -> None:
+    excludes = "- doi: 10.9999/s1\n  exclude: true\n"
+    (warning,) = cluster_warnings(tmp_path, STRANGERS, excludes)
+    assert "1 work(s)" in warning
+    assert "(1 more already excluded)" in warning
+    # The example names the work still published, not the handled one.
+    assert "Sports science II" in warning
+    assert "Sports science I'" not in warning
+
+
+def test_a_stranger_absorbed_into_a_published_record_still_counts(tmp_path: Path) -> None:
+    # W901's DOI twin carries no affiliation, so it stays out of the cluster,
+    # and outranks it on citations, so W901 is absorbed rather than kept.
+    # The published list still holds W901's work, so it is not handled.
+    twin = {
+        **work("W950", institutions=[], title="Sports science II"),
+        "doi": "https://doi.org/10.9999/s2",
+        "primary_location": VENUE,
+        "cited_by_count": 5,
+    }
+    excludes = "- doi: 10.9999/s1\n  exclude: true\n"
+    (warning,) = cluster_warnings(tmp_path, [*STRANGERS, twin], excludes)
+    assert "1 work(s)" in warning
+    assert "(1 more already excluded)" in warning
 
 
 def test_titles_stay_paired_with_work_ids() -> None:

@@ -61,7 +61,7 @@ file.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -456,8 +456,19 @@ def find_contamination(
     return findings
 
 
-def contamination_warnings(findings: Iterable[Finding]) -> list[str]:
-    """One warning per finding, phrased as a question for the maintainer."""
+def contamination_warnings(
+    findings: Iterable[Finding], published: Collection[str] | None = None
+) -> list[str]:
+    """One warning per finding, phrased as a question for the maintainer.
+
+    With `published`, the ids of every fetched work the curated list still
+    holds (merged copies included), a cluster counts only its works still
+    on it, and one excluded whole says nothing. The warning advises the
+    exclusion, so the works excluded on its advice must stop counting, or a
+    stranger's new work reads exactly like the handled ones (dpsd-new,
+    2026-11-28). The cluster is still found on the whole fetch: the
+    detection rule was settled there, and the excluded works are evidence.
+    """
     warnings = []
     for finding in findings:
         if isinstance(finding, ProfileMismatch):
@@ -479,18 +490,25 @@ def contamination_warnings(findings: Iterable[Finding]) -> list[str]:
                 f"that is settled"
             )
             continue
+        remaining = [w for w in finding.work_ids if published is None or w in published]
+        if not remaining:
+            continue
+        excluded = len(finding.work_ids) - len(remaining)
         where = (
             f"{finding.institution} ({finding.country})"
             if finding.country
             else (finding.institution)
         )
-        # First work with a title, since titles are positional and some are
-        # empty; an untitled first work should not cost the reader the example.
-        sample = next((title for title in finding.titles if title), None)
+        # First remaining work with a title, since titles are positional and
+        # some are empty; an untitled first work should not cost the reader
+        # the example, and an excluded one would name what is already handled.
+        titles = dict(zip(finding.work_ids, finding.titles, strict=False))
+        sample = next((titles[w] for w in remaining if titles.get(w)), None)
         example = f" (e.g. {sample!r})" if sample else ""
+        handled = f" ({excluded} more already excluded)" if excluded else ""
         warnings.append(
-            f"{finding.author}: {len(finding.work_ids)} work(s) tie to {where}, sharing no "
+            f"{finding.author}: {len(remaining)} work(s) tie to {where}, sharing no "
             f"institution and no collaborator with the rest of the profile{example} — a "
-            f"same-name stranger's works look like this; exclude them by DOI if so"
+            f"same-name stranger's works look like this; exclude them by DOI if so{handled}"
         )
     return warnings

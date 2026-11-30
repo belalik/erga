@@ -443,9 +443,14 @@ def build(
     # Reads the raw works, not the canonical ones: affiliation is what the
     # check reasons about and the canonical record deliberately drops it.
     homes = _declared_homes(declarations, raw_works, openalex)
-    stats.warnings.extend(contamination_warnings(find_contamination(raw_works, tracked_ids, homes)))
+    findings = find_contamination(raw_works, tracked_ids, homes)
 
-    works = curate(works, overrides, config.exclude_types, stats)
+    members: Members = {}
+    works = curate(works, overrides, config.exclude_types, stats, members)
+    # Every fetched id the list still holds, a survivor's absorbed copies
+    # included: what a stranger cluster's warning counts as unhandled.
+    published = {m.id for w in works for m in members.get(id(w), [w])}
+    stats.warnings.extend(contamination_warnings(findings, published))
     stats.warnings.extend(
         foreign_orcids(raw_works, tracked_ids, tracked_orcids, tracked_names, works)
     )

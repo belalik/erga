@@ -112,7 +112,9 @@ expect, and exclude what does not belong in your overrides file. Where a
 career is mostly in one place, `build` also warns about clusters of works
 tied to an institution that share no collaborator and no institution with
 the rest of the profile, which is what a same-name stranger's works look
-like. The warning is advisory; whether to exclude them is your call.
+like. The warning is advisory; whether to exclude them is your call. It
+counts only the works still on your list, so it goes quiet once you have
+excluded them all, and speaks again if another one arrives.
 
 That check works out where "one place" is by counting, which goes quiet on
 anyone whose record is scattered across places. Setting `home:` to your

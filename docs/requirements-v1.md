@@ -492,13 +492,19 @@ Ported from the production origin pipeline with generalization deltas noted.
    check say a profile looks wrong instead of listing its majority.
    Output is warnings only: erga names the cluster, the maintainer decides
    and excludes. The check reads the raw fetch, ahead of dedup and
-   overrides (`build` in `pipeline.py` runs it first), so a cluster's
-   count can exceed the override lines that already exclude it while
-   nothing is live: on consumer #2 a cluster reads five against four
-   excluded DOIs because the fifth is a preprint that folds into its
-   excluded published version at dedup. The unmapped-type warning counts
-   the same way. Reconcile a count against the built JSON, never against
-   the override file.
+   overrides, but since v0.9.8 the warning counts only the cluster's
+   works the curated list still holds, a copy folded into a published
+   record included: a cluster excluded whole goes quiet, and one partly
+   excluded says how many more already are. Before that it counted the
+   raw fetch, so a consumer who excluded all three works it named got the
+   same warning every week, and a stranger's next work would have read
+   like the handled ones (consumer #2, 2026-11-28). A preprint folding
+   into its excluded published version counts as handled with it, so the
+   cluster of five that consumer #2 once met with four excluded DOIs
+   would be quiet (gone from its fetch by 2026-11-30, so reasoned from
+   the code, not observed). The unmapped-type warning still counts the raw
+   fetch: reconcile it against the built JSON, never against the
+   override file.
 
    **The rule is settled (2026-08-17); the code was independently
    reviewed on 2026-09-02 and released in v0.4.0 the same day. The
