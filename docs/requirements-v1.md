@@ -1024,6 +1024,12 @@ scheduling, the `v1` tag policy, how CI exercises it) lives in
   words ran together into its DOI twin (stage 7); and a listing page
   without record ids fails the fetch instead of ending the walk short
   (stage 3).
+- **v0.9.8** (released 2026-11-30): `verify` judges each XPAC merge group
+  whole, reading every member as the maintainer curated it, so a merge
+  chain, a twin newer than the list, an excluded copy or a patched one no
+  longer misleads it (section 3, the XPAC paragraph); and `build`'s
+  stranger-cluster warning counts only the works the curated list still
+  holds, so excluding them quiets it (stage 4).
 - **CSL-JSON and BibTeX emitters** slot in after v0.1 as demand warrants,
   before the v1.0 promotion push.
 - **v1.0**: strong README (before/after dedup story, head-on "why not
