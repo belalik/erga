@@ -19,7 +19,13 @@ Any order:
   shows and an override fixes it); and a consumer-configured type rule
   per OpenAlex source id, erga shipping no list. Merging types for
   display is the site's (declined, 2026-11-26). Notify dpsd-new when the
-  source rule ships: it retires its 16 per-work overrides
+  source rule ships: it retires its 16 per-work overrides.
+  Same pass (dpsd-new, 2026-12-06): two unmapped raw types reached a
+  build, `data-paper` (`W2093555463`, `W7118849716`, *Scientific Data*
+  descriptors) and `letter` (`W2023847757`, a reply in *TREE*), both
+  `type_crossref` null. `data-paper` takes the journal-source rule above;
+  `letter` joins `KNOWN_OTHER_TYPES` beside `editorial`. Add a fixture,
+  check OpenAlex's current type vocabulary for other gaps, tell dpsd-new
 
 ## Normal
 - Reshape this list to the convention's ~2 lines an item: each action as one line, its measurements and cases moved into the docs they belong to (its own session; `~/projects/claude-code-config/docs/todo-convention.md`)
