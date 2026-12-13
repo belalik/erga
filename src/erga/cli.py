@@ -32,7 +32,8 @@ def _clients(config: Config) -> tuple[OpenAlexClient, CrossrefClient]:
     api_key = os.environ.get(config.api_key_env) or None
     if not api_key:
         print(
-            f"erga: note: {config.api_key_env} not set; using OpenAlex's keyless per-IP quota",
+            f"erga: note: {config.api_key_env} not set; without a key OpenAlex serves"
+            " only a listing's first page (100 records) and refuses the next with HTTP 401",
             file=sys.stderr,
         )
     transport = UrlTransport(_user_agent(config.mailto), secrets=[api_key] if api_key else [])

@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from conftest import FakeTransport, add_pages, no_sleep
+from conftest import FakeTransport, add_pages, listing, no_sleep
 from erga.config import AuthorConfig, Config
 from erga.model import Work, WorkAuthor
 from erga.openalex import OpenAlexClient
@@ -28,10 +28,6 @@ def profile(author_id: str, name: str, works: int, alternatives: list[str]) -> d
     }
 
 
-def author_page(profiles: list[dict[str, object]], total: int | None = None) -> dict[str, object]:
-    return {"results": profiles, "meta": {"count": total if total is not None else len(profiles)}}
-
-
 def make_client(transport: FakeTransport) -> OpenAlexClient:
     return OpenAlexClient(transport, mailto="m@example.org", delay=0.0, sleep=no_sleep)
 
@@ -45,7 +41,7 @@ def test_verify_report_split_orcid_and_zero_works() -> None:
     transport.add(
         "/authors",
         {"filter": "orcid:0000-0002-1825-0097"},
-        author_page(
+        listing(
             [
                 profile("A1", "Josiah Carberry", 8, ["J. S. Carberry"]),
                 profile("A2", "J. Carberry", 1, []),
@@ -68,8 +64,8 @@ def test_verify_report_split_orcid_and_zero_works() -> None:
         {"filter": "author.id:A5000000009", "sort": "publication_date:desc"},
         {"results": []},
     )
-    add_search(transport, "Josiah Carberry", author_page([]))
-    add_search(transport, "Silent Sam", author_page([]))
+    add_search(transport, "Josiah Carberry", listing([]))
+    add_search(transport, "Silent Sam", listing([]))
 
     config = Config(
         mailto="m@example.org",
@@ -91,7 +87,7 @@ def test_verify_report_split_orcid_and_zero_works() -> None:
 
 def test_verify_report_tracking_only_author_resolves_nothing() -> None:
     transport = FakeTransport()
-    add_search(transport, "Priya Nair", author_page([]))
+    add_search(transport, "Priya Nair", listing([]))
     config = Config(mailto="m@example.org", authors=[AuthorConfig(name="Priya Nair")])
     report, warnings = verify_report(config, make_client(transport))
     assert "Priya Nair (no ids; tracked by name only, nothing fetched)" in report
@@ -100,8 +96,8 @@ def test_verify_report_tracking_only_author_resolves_nothing() -> None:
 
 def test_verify_report_unresolved_orcid_warns_without_aborting() -> None:
     transport = FakeTransport()
-    transport.add("/authors", {"filter": "orcid:0000-0002-1825-0097"}, author_page([]))
-    add_search(transport, "Nobody Yet", author_page([]))
+    transport.add("/authors", {"filter": "orcid:0000-0002-1825-0097"}, listing([]))
+    add_search(transport, "Nobody Yet", listing([]))
     config = Config(
         mailto="m@example.org",
         authors=[AuthorConfig(name="Nobody Yet", orcid="0000-0002-1825-0097")],
@@ -117,7 +113,7 @@ def test_verify_report_contaminated_orcid_flags_different_people() -> None:
     transport.add(
         "/authors",
         {"filter": "orcid:0000-0002-1825-0097"},
-        author_page(
+        listing(
             [
                 profile("A1", "Josiah Carberry", 8, []),
                 profile("A2", "John Smith", 300, []),
@@ -130,7 +126,7 @@ def test_verify_report_contaminated_orcid_flags_different_people() -> None:
             {"filter": f"author.id:{author_id}", "sort": "publication_date:desc"},
             {"results": []},
         )
-    add_search(transport, "Josiah Carberry", author_page([]))
+    add_search(transport, "Josiah Carberry", listing([]))
     config = Config(
         mailto="m@example.org",
         authors=[AuthorConfig(name="Josiah Carberry", orcid="0000-0002-1825-0097")],
@@ -152,7 +148,7 @@ def orcid_warnings(
 ) -> list[str]:
     """Warnings for Josiah Carberry, whose ORCID resolves to these profiles."""
     transport = FakeTransport()
-    transport.add("/authors", {"filter": f"orcid:{JOSIAH_ORCID}"}, author_page(profiles))
+    transport.add("/authors", {"filter": f"orcid:{JOSIAH_ORCID}"}, listing(profiles))
     for p in profiles:
         author_id = str(p["id"]).rsplit("/", 1)[-1]
         transport.add(
@@ -160,9 +156,9 @@ def orcid_warnings(
             {"filter": f"author.id:{author_id}", "sort": "publication_date:desc"},
             {"results": []},
         )
-    add_search(transport, "Josiah Carberry", author_page([]))
+    add_search(transport, "Josiah Carberry", listing([]))
     for alias in aliases or []:
-        add_search(transport, alias, author_page([]))
+        add_search(transport, alias, listing([]))
     author = AuthorConfig(name="Josiah Carberry", orcid=JOSIAH_ORCID, aliases=aliases or [])
     _, warnings = verify_report(
         Config(mailto="m@example.org", authors=[author]), make_client(transport)
@@ -228,14 +224,14 @@ def test_verify_report_single_profile_name_mismatch_warns() -> None:
     transport.add(
         "/authors",
         {"filter": "orcid:0000-0002-1825-0097"},
-        author_page([profile("A9", "Someone Else", 40, [])]),
+        listing([profile("A9", "Someone Else", 40, [])]),
     )
     transport.add(
         "/works",
         {"filter": "author.id:A9", "sort": "publication_date:desc"},
         {"results": []},
     )
-    add_search(transport, "Josiah Carberry", author_page([]))
+    add_search(transport, "Josiah Carberry", listing([]))
     config = Config(
         mailto="m@example.org",
         authors=[AuthorConfig(name="Josiah Carberry", orcid="0000-0002-1825-0097")],
@@ -252,7 +248,7 @@ def test_verify_report_wrong_pinned_id_does_not_blame_the_orcid() -> None:
     transport.add(
         "/authors",
         {"filter": "orcid:0000-0002-1825-0097"},
-        author_page([profile("A1", "Josiah Carberry", 8, [])]),
+        listing([profile("A1", "Josiah Carberry", 8, [])]),
     )
     transport.add("/authors/A5000000123", {}, profile("A5000000123", "Someone Else", 40, []))
     for author_id in ["A1", "A5000000123"]:
@@ -261,7 +257,7 @@ def test_verify_report_wrong_pinned_id_does_not_blame_the_orcid() -> None:
             {"filter": f"author.id:{author_id}", "sort": "publication_date:desc"},
             {"results": []},
         )
-    add_search(transport, "Josiah Carberry", author_page([]))
+    add_search(transport, "Josiah Carberry", listing([]))
     config = Config(
         mailto="m@example.org",
         authors=[
@@ -285,14 +281,14 @@ def test_verify_report_name_match_survives_diacritics_and_initials() -> None:
     transport.add(
         "/authors",
         {"filter": "orcid:0000-0002-1825-0097"},
-        author_page([profile("A1", "J. Carbérry", 8, [])]),
+        listing([profile("A1", "J. Carbérry", 8, [])]),
     )
     transport.add(
         "/works",
         {"filter": "author.id:A1", "sort": "publication_date:desc"},
         {"results": []},
     )
-    add_search(transport, "Josiah Carberry", author_page([]))
+    add_search(transport, "Josiah Carberry", listing([]))
     config = Config(
         mailto="m@example.org",
         authors=[AuthorConfig(name="Josiah Carberry", orcid="0000-0002-1825-0097")],
@@ -307,12 +303,12 @@ def test_verify_report_lists_same_name_profiles_not_configured() -> None:
     add_search(
         transport,
         "Dimitrios Zissis",
-        author_page(
+        listing(
             [
                 profile("A100", "Dimitrios Zissis", 45, []),
                 profile("A101", "D. Zissis", 12, []),
             ],
-            total=9,
+            count=9,
         ),
     )
     config = Config(mailto="m@example.org", authors=[AuthorConfig(name="Dimitrios Zissis")])
@@ -331,17 +327,17 @@ def test_verify_report_searches_full_name_aliases_too() -> None:
     add_search(
         transport,
         "Josiah Carberry",
-        author_page([profile("A300", "Josiah Carberry", 4, [])]),
+        listing([profile("A300", "Josiah Carberry", 4, [])]),
     )
     add_search(
         transport,
         GREEK_CARBERRY,
-        author_page(
+        listing(
             [profile("A300", "Josiah Carberry", 4, []), profile("A301", GREEK_CARBERRY, 2, [])],
-            total=8,
+            count=8,
         ),
     )
-    add_search(transport, "Joe Carberry", author_page([profile("A302", "Joe Carberry", 6, [])]))
+    add_search(transport, "Joe Carberry", listing([profile("A302", "Joe Carberry", 6, [])]))
     config = Config(
         mailto="m@example.org",
         authors=[
@@ -373,7 +369,7 @@ def test_verify_report_name_search_excludes_resolved_profiles() -> None:
     transport.add(
         "/authors",
         {"filter": "orcid:0000-0002-1825-0097"},
-        author_page([profile("A1", "Josiah Carberry", 8, [])]),
+        listing([profile("A1", "Josiah Carberry", 8, [])]),
     )
     transport.add(
         "/works",
@@ -383,7 +379,7 @@ def test_verify_report_name_search_excludes_resolved_profiles() -> None:
     add_search(
         transport,
         "Josiah Carberry",
-        author_page(
+        listing(
             [
                 profile("A1", "Josiah Carberry", 8, []),
                 profile("A200", "Josiah Carberry", 120, []),
@@ -453,8 +449,7 @@ def add_byline_search(
     pages: list[list[object]],
     total: int | None = None,
 ) -> None:
-    count = sum(len(page) for page in pages) if total is None else total
-    add_pages(transport, "/works", {"filter": filters}, pages, count=count)
+    add_pages(transport, "/works", {"filter": filters}, pages, count=total)
 
 
 def write_published(path: Path, works: list[Work]) -> None:
@@ -495,7 +490,7 @@ def test_unlinked_bylines_report_gaps_and_repairs_against_the_published_list(
         ],
     )
     transport = FakeTransport()
-    add_search(transport, "Priya Nair", author_page([]))
+    add_search(transport, "Priya Nair", listing([]))
     add_byline_search(
         transport,
         PRIYA_BYLINES,
@@ -570,7 +565,7 @@ def test_unlinked_bylines_follow_the_curation_the_list_was_built_with(tmp_path: 
         encoding="utf-8",
     )
     transport = FakeTransport()
-    add_search(transport, "Priya Nair", author_page([]))
+    add_search(transport, "Priya Nair", listing([]))
     add_byline_search(
         transport,
         PRIYA_BYLINES,
@@ -623,7 +618,7 @@ def test_unlinked_bylines_name_a_listed_work_that_does_not_credit_them(tmp_path:
         ],
     )
     transport = FakeTransport()
-    add_search(transport, "Priya Nair", author_page([]))
+    add_search(transport, "Priya Nair", listing([]))
     add_byline_search(
         transport,
         PRIYA_BYLINES,
@@ -655,7 +650,7 @@ def test_unlinked_bylines_leave_the_authors_own_profiles_to_the_fetch(tmp_path: 
     transport.add(
         "/authors",
         {"filter": f"orcid:{JOSIAH_ORCID}"},
-        author_page([profile("A1", "Josiah Carberry", 8, []), profile("A2", "J. Carberry", 1, [])]),
+        listing([profile("A1", "Josiah Carberry", 8, []), profile("A2", "J. Carberry", 1, [])]),
     )
     for author_id in ("A1", "A2"):
         transport.add(
@@ -664,7 +659,7 @@ def test_unlinked_bylines_leave_the_authors_own_profiles_to_the_fetch(tmp_path: 
             {"results": []},
         )
     add_pages(transport, "/works", {"filter": "author.id:A1|A2", "include_xpac": "true"}, [[]])
-    add_search(transport, "Josiah Carberry", author_page([]))
+    add_search(transport, "Josiah Carberry", listing([]))
     add_byline_search(
         transport,
         'raw_author_name.search:"Josiah Carberry"~2 OR "Carberry Josiah"~2,author.id:!A1|A2',
@@ -683,7 +678,7 @@ def test_unlinked_bylines_leave_the_authors_own_profiles_to_the_fetch(tmp_path: 
 
 def test_unlinked_bylines_not_checked_without_a_published_list(tmp_path: Path) -> None:
     transport = FakeTransport()
-    add_search(transport, "Priya Nair", author_page([]))
+    add_search(transport, "Priya Nair", listing([]))
     output = tmp_path / "publications.json"
     config = Config(
         mailto="m@example.org", authors=[AuthorConfig(name="Priya Nair")], output_path=output
@@ -705,7 +700,7 @@ def test_unlinked_bylines_skip_a_name_too_common_to_judge(tmp_path: Path) -> Non
     output = tmp_path / "publications.json"
     write_published(output, [])
     transport = FakeTransport()
-    add_search(transport, "Wei Zhang", author_page([]))
+    add_search(transport, "Wei Zhang", listing([]))
     add_byline_search(
         transport,
         'raw_author_name.search:"Wei Zhang"~2 OR "Zhang Wei"~2',
@@ -722,6 +717,28 @@ def test_unlinked_bylines_skip_a_name_too_common_to_judge(tmp_path: Path) -> Non
     assert "W1  " not in report
     # The first page's count decides; nothing past it is walked.
     assert [p["cursor"] for p in byline_calls(transport)] == ["*"]
+
+
+def test_unlinked_bylines_survive_a_failed_search(tmp_path: Path) -> None:
+    """A byline search is a lead for curation: one that fails costs its
+    own name a line, not the whole report."""
+    output = tmp_path / "publications.json"
+    write_published(output, [])
+    transport = FakeTransport()
+    add_search(transport, "Wei Zhang", listing([]))
+    transport.add(
+        "/works",
+        {"filter": 'raw_author_name.search:"Wei Zhang"~2 OR "Zhang Wei"~2'},
+        {"results": [], "meta": {"next_cursor": None}},  # no count: the walk fails
+    )
+    config = Config(
+        mailto="m@example.org", authors=[AuthorConfig(name="Wei Zhang")], output_path=output
+    )
+
+    report, _ = verify_report(config, make_client(transport))
+
+    assert "byline search not checked for 'Wei Zhang':" in report
+    assert "a listing page without a record count" in report
 
 
 CITESEERX = "http://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.1.1"
@@ -761,12 +778,12 @@ def xpac_transport(
     transport.add(
         "/authors",
         {"filter": f"orcid:{JOSIAH_ORCID}"},
-        author_page([profile("A1", "Josiah Carberry", 9, [])]),
+        listing([profile("A1", "Josiah Carberry", 9, [])]),
     )
     transport.add(
         "/works", {"filter": "author.id:A1", "sort": "publication_date:desc"}, {"results": []}
     )
-    add_search(transport, "Josiah Carberry", author_page([]))
+    add_search(transport, "Josiah Carberry", listing([]))
     add_byline_search(
         transport,
         'raw_author_name.search:"Josiah Carberry"~2 OR "Carberry Josiah"~2,author.id:!A1',
@@ -882,9 +899,9 @@ def test_xpac_listing_left_to_the_build_when_the_config_includes_xpac(tmp_path: 
 
     assert "W1  " not in report
     assert "XPAC-only works: not listed; the config's include_xpac fetches them" in report
-    assert not any(
-        p.get("filter") == "author.id:A1" and "sort" not in p for _, p in transport.calls
-    )
+    # No works walk for the member at all: only the recent-titles lookup,
+    # which reads one page without a cursor, asks for the profile's works.
+    assert not any(p.get("filter") == "author.id:A1" and "cursor" in p for _, p in transport.calls)
 
 
 def test_xpac_listing_sees_a_listed_twin_its_copy_absorbed(tmp_path: Path) -> None:

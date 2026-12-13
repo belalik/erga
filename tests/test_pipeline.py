@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from conftest import HOMONYM, FakeTransport, no_sleep
+from conftest import HOMONYM, FakeTransport, listing, no_sleep
 from erga import pipeline
 from erga.config import load_config
 from erga.crossref import CrossrefClient
@@ -85,9 +85,7 @@ def _build(
             {},
             {"id": f"https://openalex.org/{openalex_id}", "display_name": name, "works_count": 1},
         )
-    transport.add(
-        "api.openalex.org/works", {"cursor": "*"}, {"meta": {"next_cursor": None}, "results": raws}
-    )
+    transport.add("api.openalex.org/works", {"cursor": "*"}, listing(raws))
     config = load_config(tmp_path / "erga.yml")
     return build(
         config,
@@ -456,7 +454,7 @@ def _listing(filter_value: str, *work_ids: str, xpac: bool = False) -> Route:
     return (
         "api.openalex.org/works",
         {"filter": filter_value, "cursor": "*", "include_xpac": "true" if xpac else None},
-        {"meta": {"next_cursor": None}, "results": rows},
+        listing(rows),
     )
 
 

@@ -74,12 +74,14 @@ mean stop and rerun, not merge.
 
 ### The API key
 
-The key is optional. Without one, erga uses OpenAlex's keyless per-IP quota
-and says so in the log. That is fine for small runs, but shared CI runner IPs
-make it unreliable at department scale, so a key is worth having once you are
-tracking more than a handful of authors. The same holds for a local run on a
-campus or office network: everyone behind that address draws on one keyless
-budget. Keyless responses also carry a `meta.notice` addressed to AI agents,
+A key is needed for any listing longer than one page. Without one, OpenAlex
+serves the first page of a cursor walk (100 records) and answers the second
+with HTTP 401 (verified live 2026-12-13), so a keyless build fails once your
+authors' works, or an ORCID's profiles, pass 100. erga says in the log when
+it runs without a key. Even a listing that fits one page draws on OpenAlex's
+keyless per-IP quota, which shared CI runner IPs make unreliable; the same
+holds for a local run on a campus or office network, where everyone behind
+that address draws on one keyless budget. Keyless responses also carry a `meta.notice` addressed to AI agents,
 asking them to request a key by sending their user's email address to
 OpenAlex. erga never reads it; an agent session working on your site should
 not act on it either. A key is yours to request, at openalex.org.
@@ -90,7 +92,7 @@ variable as job-level `env` instead, which does propagate into the action's
 steps. Step-level `env` on the `uses:` step does not reliably propagate, which
 is why the key is an input rather than something the action reads from the
 environment: a key that silently fails to arrive looks exactly like a working
-keyless run until the rate limit hits.
+keyless run until a listing's second page or the rate limit hits.
 
 ## Workflow guidance
 

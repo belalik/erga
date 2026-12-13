@@ -29,6 +29,7 @@ Any order:
 
 ## Normal
 - Reshape this list to the convention's ~2 lines an item: each action as one line, its measurements and cases moved into the docs they belong to (its own session; `~/projects/claude-code-config/docs/todo-convention.md`)
+- Send `corpus=all` instead of `include_xpac=true`: OpenAlex deprecated the legacy flag (help.openalex.org/api/deprecations, read 2026-12-13; still works, and combining both is an error). Same 118 works either way on one live profile (2026-12-13). Switch `_works_params`, keep the config option's name, confirm counts live; release notes only, no consumer sets it
 - Preprint/published pairs defeat DOI excludes (dpsd-new inbox,
   2026-09-29, three entries). A homonym's pairs merge one week and split
   the next. Merged, the record keeps the winner's DOI only (`merge_group`
@@ -465,6 +466,7 @@ Any order:
   the release notes must say those entries change id once
 ## Low
 - On timmy: diff and delete the three `local/*.timmy-0902` leftovers
+- `verify`'s "look like different people" warning names `orcid_strangers[0]` as its example, which can be a genuine other-script split with no alias yet; since the id sort (2026-12-13) the profile order is by id, no longer by works count, so which one is named changed. Pick the example from the same-script strangers; test both orders (Codex review of the cursor-walk fix, 2026-12-13)
 - `verify` drops an XPAC group silently when a member is in the default
   listing (the next build fetches it), so a twin minted after the list
   was built reads as a missed work: smartmove-site traced
@@ -480,11 +482,6 @@ Any order:
   alone. General fix: run the group's default members through `curate`
   (on copies) and drop only if a work survives; it would retire most of
   the per-member logic. Pairs with the "arrives with the next build" line
-- `_walk` ends on any page without `meta.next_cursor`, so a 200 with valid
-  results but no meta still ends a walk short (the strict reader of
-  2026-11-21 checks `results` only). Check live whether OpenAlex's cursor
-  walk always ends on an empty page; if so, treat a non-empty page with no
-  cursor as a failure
 - A listed work's fields are not checked for shape: `_listing_rows` checks
   each row's `id` only, so a string `publication_year` crashes the sort in
   `build` and in `verify` (now also through a CiteSeerX group's absorbed
@@ -608,4 +605,5 @@ Any order:
   renderer's job; this knob would only spare consumers that filter
 
 ## Watching
-- A work missing from one run and back in the next with no config change (seen once, Koutsabasis, dpsd-new 2026-11-10): check whether the fetch paged through a bulk reindex (many unrelated records sharing one `updated_date`, as on 2026-11-16), and record it in the requirements' fetch notes
+- A walk that passes its count check with the wrong records: one record swapped for another between two pages, the count unchanged (unobserved; the check is on cardinality, requirements section 7 step 3). If a work is ever wrongly present or absent with every walk whole, compare an ascending and a descending walk of the same listing (Codex review, 2026-12-13)
+- A cursor that keeps returning tokens without end, so one walk never finishes and CI hangs to its timeout (unobserved; no page bound, as before the 2026-12-13 change). If a run hangs in the fetch, check for a repeated `next_cursor` (Codex review, 2026-12-13)

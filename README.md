@@ -194,7 +194,7 @@ use to commit or open pull requests.
   with:
     version: "0.9.8"                 # pin explicitly; no default
     config: _data/erga.yml
-    api-key: ${{ secrets.OPENALEX_API_KEY }}   # optional
+    api-key: ${{ secrets.OPENALEX_API_KEY }}   # needed past 100 works
 ```
 
 Paths inside the config resolve against the config's own directory, so

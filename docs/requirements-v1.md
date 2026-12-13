@@ -87,13 +87,16 @@ For 10 to 100 authors and thousands of works per run:
   100 values per filter, and deduplicate fetched works by OpenAlex id
   (co-authored works arrive once per matching batch).
 - `per-page=100` with cursor pagination (`cursor=*`, then
-  `meta.next_cursor`). Basic paging caps at 10,000 results; cursor does not.
+  `meta.next_cursor`), sorted and checked against `meta.count` (section
+  7, step 3). Basic paging caps at 10,000 results; cursor does not.
   The live API still accepts `per-page=200` but the documented maximum is
   100; the spec uses 100.
 - Trim payloads with `select=` (root-level fields only).
 - Cost: a 100-author department at roughly 10,000 works is on the order of
   100 to 200 list calls per run, about $0.02 against the $1/day allowance of
-  a free API key. A small lab fits even the keyless $0.10/day allowance.
+  a free API key. Cost aside, a key is required past one page: keyless
+  cursor continuation answers HTTP 401 (verified live 2026-12-13), so only
+  a listing of at most 100 records runs keyless.
   Runtime is bounded by politeness delays, not data volume.
 
 ## 3. OpenAlex operational facts (verified 2026-08-03)
@@ -105,7 +108,8 @@ founding documents where they conflict.
   pool" no longer affects OpenAlex rate limits. Free key: $1/day usage
   allowance. Keyless: $0.10/day. List/filter calls cost $0.0001. Verified
   live: keyless requests succeed and return `x-ratelimit-limit-usd: 0.1`
-  headers. Hard throttle 100 req/s. The key is passed as `api_key` query
+  headers, for a listing's first page only (a keyless cursor continuation
+  answers 401, verified live 2026-12-13). Hard throttle 100 req/s. The key is passed as `api_key` query
   parameter; erga reads it from an env var and must never write it to disk.
   Keyless quota can only be tracked per IP, and GitHub-hosted runners share
   IPs, so CI runs must not rely on the keyless allowance; the Action docs
@@ -459,7 +463,26 @@ Ported from the production origin pipeline with generalization deltas noted.
    API failure must never shrink a published list. A 200 whose page is
    not a list of records with ids is such a failure (2026-11-21), for
    the works and the author listings alike: read leniently, it ended the
-   walk early, and the shorter list passed for the whole one.
+   walk early, and the shorter list passed for the whole one. So is a
+   listing no walk returns whole in three tries (2026-12-13): a walk
+   counts only when every page reports the same `meta.count`, none is
+   marked `timed_out` (OpenAlex cuts a list request off at five seconds,
+   its rows and count both partial), and the distinct records match the
+   count; a failed walk is repeated after a pause (10 s, then 20 s),
+   since OpenAlex updates nightly. Unsorted, OpenAlex's default order
+   has ties that can trade places between requests: on 2026-11-30 three
+   of six walks of consumer #1's listing came back short, a different
+   work missing each time, some with another repeated, and the id dedup
+   hid the gap under the shrink warning's threshold. Every walk
+   therefore sorts on `openalex_id`, a tie-free key; OpenAlex's paging
+   docs recommend a sort on a stored field for an exact walk, and its
+   list of common sort fields omits this one, which the API accepted on
+   works and authors alike (verified live 2026-12-13). The check is on
+   cardinality: a record swapped for another between two pages, the
+   count unchanged, would pass. Sorted walks observed live ended on a
+   non-empty page with a null `next_cursor`, so an early end shows
+   against the count. In `verify`, a byline search that fails prints a
+   "not checked" line for its name, as the XPAC listing does.
 4. Normalize to the canonical schema: type mapping, abstract
    reconstruction, OA URL from `best_oa_location`/`open_access.oa_url`,
    author `tracked` flags, and the venue from the primary location's

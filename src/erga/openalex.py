@@ -7,7 +7,6 @@ import time
 import unicodedata
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from itertools import chain
 from typing import Any, TypeGuard
 from urllib.parse import quote
 
@@ -18,6 +17,24 @@ from erga.http import Pacer, Transport, request_with_retry
 OPENALEX_BASE = "https://api.openalex.org"
 OR_BATCH_SIZE = 100  # OR-pipe filters accept at most 100 values
 PER_PAGE = 100
+# Every cursor walk is sorted on the record id. The default orders (a
+# citation percentile for works, relevance under a search, works count for
+# authors) have ties that can trade places between requests: on 2026-11-30
+# three of six unsorted walks of smartmove-site's listing came back short,
+# a different work missing each time, some with another work repeated.
+# OpenAlex's paging docs recommend a sort on a stored field for an exact
+# walk; the id is a tie-free one. Accepted on /works and /authors and
+# reported as "in OpenAlex ID order" (verified live 2026-12-13), though the
+# docs' list of common sort fields omits it; if an endpoint rejects it,
+# every walk there fails.
+WALK_SORT = "openalex_id"
+# Walks per listing before the fetch fails, and the pause before each
+# re-walk (times the attempt number): OpenAlex updates its data nightly, so
+# a walk straddling an update is repeated a little later, never trusted.
+WALK_ATTEMPTS = 3
+WALK_RETRY_DELAY = 10.0
+# Longest stretch of a listing's filter an error message quotes.
+FILTER_SHOWN = 80
 WORKS_SELECT = ",".join(
     [
         "id",
@@ -107,6 +124,19 @@ def _listing_rows(data: dict[str, Any], path: str) -> list[dict[str, Any]]:
     return rows
 
 
+def _listing_count(data: dict[str, Any], path: str) -> int:
+    """A listing page's `meta.count`, which the walk is checked against.
+
+    Anything but a non-negative integer raises FetchError: without the
+    count, a walk that came back short could not be told from a whole one.
+    """
+    meta = data.get("meta")
+    count = meta.get("count") if isinstance(meta, dict) else None
+    if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+        raise FetchError(f"{OPENALEX_BASE}{path}: a listing page without a record count")
+    return count
+
+
 def _works_params(filters: str, select: str, include_xpac: bool) -> dict[str, str]:
     params = {"filter": filters, "select": select}
     if include_xpac:
@@ -188,24 +218,63 @@ class OpenAlexClient:
             raise FetchError(f"{url}: HTTP 200 without a JSON object")
         return response.data
 
-    def _walk(self, path: str, params: dict[str, str]) -> Iterator[Any]:
-        """Every response of a listing, walked by cursor, meta included.
+    def _walk(
+        self, path: str, params: dict[str, str], *, stop_over: int | None = None
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Every record of a listing, once each, and the listing's count.
 
-        Basic paging caps at 10,000 results; cursors do not.
+        Walked by cursor, since basic paging caps at 10,000 results, and
+        sorted on the id (`WALK_SORT`). A walk counts only when every page
+        reports the same `meta.count`, none says `timed_out` (OpenAlex's
+        mark of a search cut off with partial rows and a partial count), and
+        the distinct records, by stripped id, match that count. Otherwise it
+        is walked again after a pause, and after `WALK_ATTEMPTS` the fetch
+        fails, so the build aborts and the output in place stays rather
+        than a corpus short by one work, which no warning would catch. The
+        check is on cardinality: a record swapped for another between two
+        pages, the count unchanged, would pass. Sorted walks observed live
+        (2026-12-13) ended on a non-empty page whose `next_cursor` was null,
+        so an early end shows against the count, not the cursor.
+
+        Past `stop_over`, only the count comes back, with no records: the
+        first page decides, sparing a walk through thousands of records.
         """
-        params = {**params, "per-page": str(PER_PAGE), "cursor": "*"}
-        while True:
-            data = self._get(path, params)
-            yield data
-            cursor = (data.get("meta") or {}).get("next_cursor")
-            if not cursor or not data.get("results"):
-                return
-            params = {**params, "cursor": cursor}
-
-    def _pages(self, path: str, params: dict[str, str]) -> Iterator[list[dict[str, Any]]]:
-        """Every results page of a listing, each read by `_listing_rows`."""
-        for data in self._walk(path, params):
-            yield _listing_rows(data, path)
+        params = {**params, "sort": WALK_SORT, "per-page": str(PER_PAGE)}
+        reason = ""
+        for attempt in range(WALK_ATTEMPTS):
+            if attempt:
+                self._sleep(WALK_RETRY_DELAY * attempt)
+            records: dict[str, dict[str, Any]] = {}
+            counts: list[int] = []
+            cursor: str | None = "*"
+            while cursor:
+                data = self._get(path, {**params, "cursor": cursor})
+                rows = _listing_rows(data, path)
+                counts.append(_listing_count(data, path))
+                if data["meta"].get("timed_out"):
+                    reason = "a page timed out upstream, its rows and count partial"
+                    break
+                if counts[-1] != counts[0]:
+                    reason = f"the count moved from {counts[0]} to {counts[-1]} mid-walk"
+                    break
+                if stop_over is not None and counts[0] > stop_over:
+                    return [], counts[0]
+                for row in rows:
+                    records.setdefault(strip_openalex_host(row["id"]), row)
+                next_cursor = data["meta"].get("next_cursor")
+                cursor = next_cursor if rows and isinstance(next_cursor, str) else None
+            else:  # the walk reached its end without a page breaking it off
+                if len(records) == counts[0]:
+                    return list(records.values()), len(records)
+                reason = f"{len(records)} distinct records against a count of {counts[0]}"
+        shown = params.get("filter", "")
+        if len(shown) > FILTER_SHOWN:
+            shown = shown[:FILTER_SHOWN] + "…"
+        raise FetchError(
+            f"{OPENALEX_BASE}{path} (filter {shown}): {WALK_ATTEMPTS} cursor walks never"
+            f" returned the listing whole, the last with {reason}; the listing may be"
+            " updating, try again later"
+        )
 
     def resolve_author(self, author: AuthorConfig) -> ResolvedAuthor:
         """All OpenAlex author profiles for a configured author.
@@ -221,9 +290,8 @@ class OpenAlexClient:
         profiles: list[AuthorProfile] = []
         if author.orcid:
             params = {"filter": f"orcid:{author.orcid}", "select": AUTHOR_SELECT}
-            for page in self._pages("/authors", params):
-                for row in page:
-                    profiles.append(_profile_from(row))
+            rows, _ = self._walk("/authors", params)
+            profiles.extend(_profile_from(row) for row in rows)
         orcid_count = len(profiles)
         if author.openalex_id and author.openalex_id not in {p.id for p in profiles}:
             data = self._get(
@@ -267,29 +335,28 @@ class OpenAlexClient:
     ) -> list[dict[str, Any]]:
         """All works by the given authors, deduplicated by work id.
 
-        Authors are batched with the OR-pipe filter; each batch is walked to
-        its end. Co-authored works arrive once per matching batch; the id
+        Authors are batched with the OR-pipe filter; each batch is walked
+        whole. Co-authored works arrive once per matching batch; the id
         dedup here collapses them. A page that is not a list of works with
-        ids raises FetchError, so the build aborts and the output in place
-        stays, rather than a shorter corpus that only the shrink warning
-        would flag.
+        ids, or a listing no walk returns whole, raises FetchError, so the build
+        aborts and the output in place stays, rather than a shorter corpus
+        that only the shrink warning would flag.
         """
         works: dict[str, dict[str, Any]] = {}
-        for data in self._works_listing("author.id", author_ids, WORKS_SELECT, include_xpac):
-            for raw in _listing_rows(data, "/works"):
-                works.setdefault(strip_openalex_host(raw["id"]), raw)
+        for raw in self._works_listing("author.id", author_ids, WORKS_SELECT, include_xpac):
+            works.setdefault(strip_openalex_host(raw["id"]), raw)
         return list(works.values())
 
     def _works_listing(
         self, key: str, ids: list[str], select: str, include_xpac: bool
     ) -> Iterator[dict[str, Any]]:
-        """Every response of the works listing for any of the ids under one
-        filter key: batched with the OR-pipe filter, each batch walked to its
-        end. Callers read each page by `_listing_rows`."""
+        """Every work the works listing holds for any of the ids under one
+        filter key: batched with the OR-pipe filter, each batch walked whole."""
         for batch in _batches(ids):
-            yield from self._walk(
+            rows, _ = self._walk(
                 "/works", _works_params(f"{key}:" + "|".join(batch), select, include_xpac)
             )
+            yield from rows
 
     def work(self, work_id: str) -> dict[str, Any] | None:
         """One work by OpenAlex id, or None if OpenAlex answers 404.
@@ -321,10 +388,10 @@ class OpenAlexClient:
         A page that is not a list of ids raises FetchError, since an empty
         answer here reads as "not listed".
         """
-        found: set[str] = set()
-        for data in self._works_listing("openalex_id", work_ids, "id", include_xpac):
-            found.update(strip_openalex_host(row["id"]) for row in _listing_rows(data, "/works"))
-        return found
+        return {
+            strip_openalex_host(row["id"])
+            for row in self._works_listing("openalex_id", work_ids, "id", include_xpac)
+        }
 
     def works_by_byline(
         self, name: str, *, exclude_ids: list[str], limit: int, include_xpac: bool = False
@@ -362,13 +429,9 @@ class OpenAlexClient:
         # live 2026-09-26).
         for batch in _batches(exclude_ids):
             filters += ",author.id:!" + "|".join(batch)
-        pages = self._walk("/works", _works_params(filters, BYLINE_SELECT, include_xpac))
-        first = next(pages)
-        total = _meta_total(first, first.get("results", []))
-        if total > limit:
-            return [], total
-        works = [raw for data in chain([first], pages) for raw in data.get("results", [])]
-        return works, total
+        return self._walk(
+            "/works", _works_params(filters, BYLINE_SELECT, include_xpac), stop_over=limit
+        )
 
     def recent_works(self, author_id: str, count: int = 3) -> list[dict[str, Any]]:
         """Most recent works for one author profile (verify report)."""

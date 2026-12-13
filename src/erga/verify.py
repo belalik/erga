@@ -298,9 +298,18 @@ def _byline_candidates(
     bylines: dict[str, str] = {}
     raws: list[dict[str, Any]] = []
     for name in names:
-        found, total = client.works_by_byline(
-            name, exclude_ids=own_ids, limit=BYLINE_SEARCH_LIMIT, include_xpac=config.include_xpac
-        )
+        try:
+            found, total = client.works_by_byline(
+                name,
+                exclude_ids=own_ids,
+                limit=BYLINE_SEARCH_LIMIT,
+                include_xpac=config.include_xpac,
+            )
+        except FetchError as exc:
+            # A lead for curation, like the XPAC listing: one failed search
+            # costs its own name, not the whole report.
+            skipped.append(f"  byline search not checked for {name!r}: {exc}")
+            continue
         if total > BYLINE_SEARCH_LIMIT:
             skipped.append(
                 f"  byline search skipped for {name!r}: {total} works, too common to judge"

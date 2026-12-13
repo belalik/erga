@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from conftest import FakeTransport, no_sleep
+from conftest import FakeTransport, listing, no_sleep
 from erga.config import load_config
 from erga.contamination import (
     Cluster,
@@ -399,9 +399,7 @@ def cluster_warnings(
             "works_count": len(raw),
         },
     )
-    transport.add(
-        "api.openalex.org/works", {"cursor": "*"}, {"meta": {"next_cursor": None}, "results": raw}
-    )
+    transport.add("api.openalex.org/works", {"cursor": "*"}, listing(raw))
 
     config = load_config(tmp_path / "erga.yml")
     stats = build(
@@ -797,9 +795,7 @@ def _declared_build(tmp_path: Path, ror: str, raw: list[dict[str, Any]]) -> Fake
             "works_count": len(raw),
         },
     )
-    transport.add(
-        "api.openalex.org/works", {"cursor": "*"}, {"meta": {"next_cursor": None}, "results": raw}
-    )
+    transport.add("api.openalex.org/works", {"cursor": "*"}, listing(raw))
     return transport
 
 
@@ -897,7 +893,7 @@ def test_one_declaration_reaches_every_resolved_profile(tmp_path: Path) -> None:
     transport.add(
         "api.openalex.org/works",
         {"cursor": "*"},
-        {"meta": {"next_cursor": None}, "results": [*first_works, *second_works]},
+        listing([*first_works, *second_works]),
     )
     transport.add(
         f"api.openalex.org/institutions/ror:{AEGEAN_ROR}",
@@ -1028,9 +1024,7 @@ def test_an_opt_out_clears_a_shared_profiles_inherited_home(tmp_path: Path) -> N
             "works_count": len(raw),
         },
     )
-    transport.add(
-        "api.openalex.org/works", {"cursor": "*"}, {"meta": {"next_cursor": None}, "results": raw}
-    )
+    transport.add("api.openalex.org/works", {"cursor": "*"}, listing(raw))
 
     stats = _run(tmp_path, transport)
     assert not [w for w in stats.warnings if "Palacký" in w]
