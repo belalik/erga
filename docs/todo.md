@@ -1,11 +1,12 @@
 # TODO
 
-## Next steps (30-11-2026)
+## Next steps (13-12-2026)
 
-Any order:
-- Session: the type `journal` (High), measuring both consumers first.
-- Session, smaller: the Greek manual-id hash; the measure-first batch on both consumers (merge-dropped venues, dataset title keys, TeX quotes, edited volumes; `local/xpac-measure/`); or the default-drop Low item (curate a group's default members as a merge, retiring the per-member pass).
-- Session: reshape this list to the convention (10 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
+First, then any order:
+- Release 0.9.9 (`docs/release.md`): the sorted, count-checked cursor walk and the keyless docs, on main since `12ebe76`. Then route both consumers a note to pin it: smartmove-site reported the gap, dpsd-new walks the same way.
+- Session: the type `journal` (High), now with `data-paper` and `letter`, measuring both consumers first.
+- Session, smaller: `corpus=all` for `include_xpac` (Normal); the Greek manual-id hash; the measure-first batch (`local/xpac-measure/`); or the default-drop Low item.
+- Session: reshape this list to the convention (11 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
 - Thomas: claim and clean his own OpenAlex profile, the watch case for the profile-claiming item (Normal).
 
 ## High
