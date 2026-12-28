@@ -9,3 +9,14 @@ Routed proposals awaiting triage. See `~/projects/claude-code-config/docs/routin
 **Trigger:** Thomas finds `local/` folders piling up across projects, which makes his own files hard to find. Since 2026-12-15 an item in `local/` stays only with a lasting reason (a script a later session reruns, input data, a machine-specific file, a file of his), and `/wrapup` deletes what a session made once its outcome is in tracked docs (global CLAUDE.md, the `local/` bullet; `/wrapup` step 3c). That stops new clutter but leaves the backlog: here, on minis, 33 top-level entries (663M), 14 of them Codex folders in the layout used before 2026-12-01, out of Codex's reach since. Timmy's copy differs.
 
 **Proposal:** one pass with Thomas on each machine, when convenient. `~/projects/claude-code-config/tools/local-audit.py erga` lists every entry oldest first with its size, last change and the tracked files citing it, and changes nothing. Propose by group; he decides each. Approved items move with `mv -n` into `local/_to-delete-<date>/`, plus a todo line to delete that folder 14 days on (the script flags it once due). A "-" under "cited by" is a lead, not a verdict: a dated family can be cited by pattern, and a script can build a path no grep finds. Codex task folders under `local/codex/` follow the `/codex` skill's After the run, step 6; agy folders stay until its trial verdict. Worked example: the hub's own pass on minis, 123 entries down to 47.
+
+## 2026-12-28, feedback from a consumer site: an index arrives as the venue while `raw_source_name` holds the journal
+
+Seen with erga 0.9.8. Two journal papers without a DOI got a bibliographic index as their `venue`, because the index is the only OpenAlex location that has a source:
+
+- `W7248961303`: venue "zbMATH Open". Source type `repository`, `raw_source_name` "International Journal of Computer Research". zbMATH's own API record (document 5244562) names the same journal, vol. 15, no. 1, pp. 5-22.
+- `W1672417215`: venue "ERIC (Education Resources Information Center)", where the previous build had no venue. Source type `repository`, `raw_source_name` "Themes in Science and Technology Education".
+
+Proposal, for you to judge: when the chosen location's source is of type `repository` and its `raw_source_name` is non-empty and differs from the source's name, prefer `raw_source_name` as the venue. Not checked: how often `raw_source_name` on a repository location is junk or a collection name. One counter-case from the same config: `W2154905206` has a university repository location with an empty `raw_source_name`, so the empty case does occur.
+
+Trigger: a venue change or an addition whose venue is an index or an aggregator. Both are pinned with `venue` overrides at the consumer, which can go once a release handles the shape.
