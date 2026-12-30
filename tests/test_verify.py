@@ -426,12 +426,14 @@ def raw_work(
     year: int | None = 2024,
     bylines: tuple[tuple[str, str | None], ...] = (("Priya Nair", None),),
 ) -> dict[str, object]:
-    """A raw OpenAlex work; a None author id is an authorship linked to no one."""
+    """A raw OpenAlex work at an unnamed journal source, so an article is a
+    "journal" one; a None author id is an authorship linked to no one."""
     return {
         "id": f"https://openalex.org/{work_id}",
         "title": title,
         "publication_year": year,
         "type": work_type,
+        "primary_location": {"source": {"type": "journal"}},
         "doi": f"https://doi.org/{doi}" if doi else None,
         "authorships": [
             {
@@ -1208,7 +1210,8 @@ def test_xpac_listing_shows_a_citeseerx_groups_members_as_curated(tmp_path: Path
             raw_work("W4", title, year=2001),
             raw_work("W6", title, year=2002),
             located(
-                raw_work("W9", title, year=None),
+                # An article with no journal source is "other", left out here.
+                raw_work("W9", title, year=None, work_type="conference-paper"),
                 CITESEERX,
                 "http://www.example.org/~josiah/papers/nine.pdf",
             ),

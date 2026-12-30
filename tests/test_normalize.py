@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from conftest import HOMONYM
 from erga.dedup import dedup_by_doi
 from erga.normalize import (
@@ -56,8 +58,9 @@ def test_machine_translations_are_known_by_the_exact_tag() -> None:
 
 
 def test_map_type_vocabulary() -> None:
-    assert map_type({"type": "article"}) == "journal"
-    assert map_type({"type": "review"}) == "journal"
+    # No source says journal; test_map_type_journal_only_at_a_journal_source.
+    assert map_type({"type": "article"}) == "other"
+    assert map_type({"type": "review"}) == "other"
     assert map_type({"type": "conference-paper"}) == "conference"
     assert map_type({"type": "dissertation"}) == "thesis"
     assert map_type({"type": "software-paper"}) == "software"
@@ -75,6 +78,23 @@ def test_map_type_reference_entry_ignores_a_journal_typed_source() -> None:
     # OpenAlex types "journal"; its entries are still chapters.
     raw = {"type": "reference-entry", "primary_location": {"source": {"type": "journal"}}}
     assert map_type(raw) == "book-chapter"
+
+
+def at_source(raw_type: str, source_type: str | None, source_id: str = "S1") -> dict[str, Any]:
+    source = {"id": f"https://openalex.org/{source_id}", "type": source_type}
+    return {"type": raw_type, "primary_location": {"source": source}}
+
+
+@pytest.mark.parametrize("raw_type", ["article", "review", "data-paper"])
+def test_map_type_journal_only_at_a_journal_source(raw_type: str) -> None:
+    assert map_type(at_source(raw_type, "journal")) == "journal"
+    assert map_type(at_source(raw_type, "conference")) == "conference"
+    # A thesis PDF, a repository deposit and a workshop paper on a home page
+    # all arrive as "article": no journal source, no claim.
+    for source_type in ("repository", "ebook platform", "book series", "metadata", None):
+        assert map_type(at_source(raw_type, source_type)) == "other"
+    assert map_type({"type": raw_type, "primary_location": {"source": None}}) == "other"
+    assert map_type({"type": raw_type, "primary_location": None}) == "other"
 
 
 def test_map_type_conference_from_source() -> None:
@@ -100,6 +120,7 @@ def test_map_type_software_paper_at_journal_source_is_journal() -> None:
 def test_unmapped_types_flags_only_undecided_vocabulary() -> None:
     raw_works: list[dict[str, Any]] = [
         {"type": "article"},  # mapped
+        {"type": "data-paper"},  # mapped since 2026-12-30
         {"type": "erratum"},  # deliberately other
         {"type": "peer-review"},
         {"type": "conference-abstract"},

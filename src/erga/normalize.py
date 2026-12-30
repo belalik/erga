@@ -15,8 +15,11 @@ from erga.openalex import strip_openalex_host
 # and the overrides file is the stability mechanism for records a site
 # cares about.
 TYPE_MAP = {
+    # "journal" here is a claim map_type makes only at a journal source.
     "article": "journal",
     "review": "journal",
+    # Dataset descriptors (Scientific Data): peer-reviewed articles.
+    "data-paper": "journal",
     "conference-paper": "conference",
     "book": "book",
     "book-chapter": "book-chapter",
@@ -123,16 +126,21 @@ def is_machine_translation(title: str) -> bool:
 def map_type(raw: dict[str, Any]) -> str:
     """Canonical type, refined by the venue's source type.
 
-    Journal articles at a conference source become "conference" (records
-    predating OpenAlex's first-class conference-paper type still carry
-    "article"). A software-paper at a journal source is a peer-reviewed
+    OpenAlex's "article" is also its default for a scraped PDF, a repository
+    deposit or a book chapter on a home page, so an article, review or data
+    paper is "journal" only at a journal source, "conference" at a
+    conference one (records predating OpenAlex's first-class
+    conference-paper type still carry "article"), and "other" anywhere else:
+    an understated type shows and an override fixes it, an overstated one
+    passes unread. A software-paper at a journal source is a peer-reviewed
     article about software (SoftwareX, JOSS), not a software artifact.
     """
     raw_type = raw.get("type") or ""
     source = (raw.get("primary_location") or {}).get("source") or {}
     mapped = TYPE_MAP.get(raw_type, "other")
-    if mapped == "journal" and source.get("type") == "conference":
-        return "conference"
+    if mapped == "journal":
+        source_type = source.get("type")
+        return source_type if source_type in ("journal", "conference") else "other"
     if raw_type == "software-paper" and source.get("type") == "journal":
         return "journal"
     return mapped

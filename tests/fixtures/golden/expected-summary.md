@@ -15,7 +15,7 @@
   Tracked: Josiah Carberry, Priya Nair
   https://doi.org/10.5555/xyz123
 - **Chemistry of Cracked Pots**
-  2023 · Annals of Improbable Ceramics · journal
+  2023 · Annals of Improbable Ceramics · other
   Tracked: Josiah Carberry, Vera Chan
   Co-authors: María Domínguez
   https://doi.org/10.5555/cracked
@@ -42,7 +42,7 @@
 #### Tracking changed (1)
 
 - **On the Resonance of Teacups**
-  2020 · Teacup Quarterly · journal
+  2020 · Teacup Quarterly · other
   Tracked: Josiah Carberry
   https://doi.org/10.5555/teacup
   Previously tracked: nobody
