@@ -3,22 +3,14 @@
 ## Next steps (30-12-2026)
 
 First, then any order:
-- Session: merge the type `journal` branch (High), release it, and tell both sites (draft notes in `local/goal-report-2026-12-30.md`).
+- Session: measure how accurate the published lists are, by a random sample (Normal).
 - Triage the two inbox entries with Thomas: the `local/` cleanup pass, and an index printed as the venue.
 - Session, smaller: `corpus=all` for `include_xpac` (Normal); the Greek manual-id hash; the measure-first batch (`local/xpac-measure/`); or the default-drop Low item.
 - Session: reshape this list to the convention (11 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
 - Thomas: claim and clean his own OpenAlex profile, the watch case for the profile-claiming item (Normal).
 
 ## High
-- `journal` is claimed for works no source calls a journal article
-  (dpsd-new, 2026-11-25): built and measured on branch `journal-type`,
-  2026-12-30, with `data-paper`, `letter` and the per-source setting
-  `openalex.source_types` (requirements, the type vocabulary and section
-  5), its name and form confirmed. Left: merge; release, naming in the
-  notes that `exclude_types: [other]` now drops unplaced
-  articles; send both sites their corrections (drafts in the report);
-  dpsd-new can retire its 16 per-work overrides for seven source ids.
-  Merging types for display is the site's (declined, 2026-11-26)
+- (none open)
 
 ## Normal
 - Five OpenAlex types are in neither type table (2026-12-30):

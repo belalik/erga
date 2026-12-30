@@ -397,7 +397,8 @@ journals, which nothing upstream tells from a journal. erga ships no list:
 which series counts as which is the consumer's judgement. An id or type of
 the wrong form fails the load; a well-formed id no fetched work carries is
 silent, so a series can be listed before its first paper arrives. `verify`
-types its finds through the same map.
+types its finds through the same map. Merging types for display is the
+site's (declined here, 2026-11-26).
 
 `home` is a ROR id, bare or as a ror.org URL, or a list of them, and it is
 read by nothing but the contamination check. It says where these people's
