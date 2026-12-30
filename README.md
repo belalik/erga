@@ -59,11 +59,26 @@ authors:
 
 openalex:
   api_key_env: OPENALEX_API_KEY  # optional; env var name, never the key itself
+  # source_types:                # optional: what the articles of a source are
+  #   S5000000000: conference    # e.g. a proceedings series filed as a journal
 
 output:
   path: publications.json
   # exclude_types: [other]       # optional: drop e.g. errata/editorial noise
 ```
+
+A work is typed `journal` only when OpenAlex places it at a journal; an
+article it places nowhere, or only in a repository, is `other`, which an
+override corrects. So `exclude_types: [other]` drops those too, not only
+errata: read the list before you set it.
+
+Some conferences publish their papers in a series registered as a journal,
+and OpenAlex calls those papers journal articles. `source_types` says what
+a source's articles, reviews and data papers are, for every paper there now
+and later. The key is the source's OpenAlex id (`S` and digits), shown in
+the address of its page on openalex.org; the value is one of erga's types.
+An erratum or an editorial in the same series keeps its own type, and an
+override on a single work still wins.
 
 Then:
 

@@ -3,7 +3,7 @@
 ## Next steps (30-12-2026)
 
 First, then any order:
-- Session: the type `journal` (High), with `data-paper` and `letter`, run as the goal in `local/goal-journal-type-2026-12-30.txt`, which Thomas approved and types himself. Afterwards he judges its list of works losing `journal` by eye and settles the setting's name and form, then merge, release, and tell dpsd-new.
+- With Thomas: settle the type `journal` branch (High) from `local/goal-report-2026-12-30.md`, then merge, release, and tell dpsd-new.
 - Triage the two inbox entries with Thomas: the `local/` cleanup pass, and an index printed as the venue.
 - Session, smaller: `corpus=all` for `include_xpac` (Normal); the Greek manual-id hash; the measure-first batch (`local/xpac-measure/`); or the default-drop Low item.
 - Session: reshape this list to the convention (11 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
@@ -11,22 +11,18 @@ First, then any order:
 
 ## High
 - `journal` is claimed for works no source calls a journal article
-  (feedback from a consumer site (dpsd-new), 2026-11-25: its type filter,
-  set to journal articles, listed conference papers). Of its 371, 16 sit
-  in proceedings series the publisher registers as journals, 23 have no
-  source, 7 a repository; `map_type` gives `article` `journal` at any
-  source but a conference one. Measure on both consumers first, then:
-  `journal` only at a journal source, else `other` (an understated type
-  shows and an override fixes it); and a consumer-configured type rule
-  per OpenAlex source id, erga shipping no list. Merging types for
-  display is the site's (declined, 2026-11-26). Notify dpsd-new when the
-  source rule ships: it retires its 16 per-work overrides.
-  Same pass (dpsd-new, 2026-12-06): two unmapped raw types reached a
-  build, `data-paper` (`W2093555463`, `W7118849716`, *Scientific Data*
-  descriptors) and `letter` (`W2023847757`, a reply in *TREE*), both
-  `type_crossref` null. `data-paper` takes the journal-source rule above;
-  `letter` joins `KNOWN_OTHER_TYPES` beside `editorial`. Add a fixture,
-  check OpenAlex's current type vocabulary for other gaps, tell dpsd-new
+  (dpsd-new, 2026-11-25): built and measured on branch `journal-type`,
+  2026-12-30, with `data-paper`, `letter` and the per-source setting
+  `openalex.source_types` (requirements, the type vocabulary and section
+  5). Left: Thomas judges the works losing `journal` by eye and confirms
+  the setting's name and form; merge; release, naming in the notes that
+  `exclude_types: [other]` now drops unplaced articles; tell dpsd-new,
+  which can retire its 16 per-work overrides for seven source ids.
+  Merging types for display is the site's (declined, 2026-11-26)
+- Five OpenAlex types are in neither type table (2026-12-30):
+  `book-review`, `retraction`, `standard`, `study-registration`,
+  `supplementary-materials`. No consumer has met one, and the build warns
+  when one arrives; settle them before v1.0 freezes the vocabulary
 
 ## Normal
 - Reshape this list to the convention's ~2 lines an item: each action as one line, its measurements and cases moved into the docs they belong to (its own session; `~/projects/claude-code-config/docs/todo-convention.md`)

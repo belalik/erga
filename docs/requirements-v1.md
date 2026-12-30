@@ -216,7 +216,25 @@ founding documents where they conflict.
   mapped to `conference` would over-claim on a CV, while a full paper
   misfiled as an abstract under-claims visibly and one override fixes it;
   whether reports earn a canonical type is decided before v1.0 freezes the
-  vocabulary. Gotcha, should stats ever use it: `group_by=type`
+  vocabulary. `journal` is claimed only at a journal source (2026-12-30):
+  OpenAlex's `article` is also what it calls a scraped PDF, a repository
+  deposit or a chapter on a home page, so `article`, `review` and
+  `data-paper` are `journal` at a journal source, `conference` at a
+  conference one, `other` anywhere else. An understated type shows and one
+  override fixes it. When such an unplaced copy wins a merge, on citations
+  or a newer id, the record takes the type of the best-ranked copy that is
+  a journal or conference one, so a scraped twin does not hide it. On both consumers' saved responses 66 fetched works
+  lost `journal` (48 with no source, 18 at a repository), 33 of them in the
+  published lists and 7 more there under a `type` override already. Two of
+  the 66 had a journal among their other locations; the other 64 had none,
+  and no Crossref type (59 have no DOI, five a DOI registered elsewhere),
+  so real journal papers among them are possible and need an override.
+  Consequence: `exclude_types: [other]` drops such works too. `data-paper`
+  (*Scientific Data* descriptors) and `letter` (replies and comments,
+  deliberately `other`) were the last two types consumers met unmapped. Of
+  the 25 types OpenAlex listed that day, five are in neither table, and
+  neither consumer has met one: `book-review`, `retraction`, `standard`,
+  `study-registration`, `supplementary-materials`. Gotcha, should stats ever use it: `group_by=type`
   returns full URI keys (`https://openalex.org/types/...`) while `type` on
   works is the bare string.
 - **OpenAlex already merges many cross-registrar copies**: a single work can
@@ -302,7 +320,7 @@ Per work, all keys always present:
 | `year` | int \| null | |
 | `date` | string \| null | ISO publication date `"2026-01-15"` |
 | `venue` | string \| null | null when unknown (origin pipeline used `""`); plain text, HTML entities decoded |
-| `type` | string | `journal`, `conference`, `book`, `book-chapter`, `thesis`, `preprint`, `dataset`, `software`, `other` |
+| `type` | string | `journal`, `conference`, `book`, `book-chapter`, `thesis`, `preprint`, `dataset`, `software`, `other`; a fetched work is `journal` only at a journal source, or where `openalex.source_types` or an override says so |
 | `doi` | string \| null | full `https://doi.org/...` URL |
 | `cited_by_count` | int | |
 | `abstract` | string \| null | reconstructed plaintext |
@@ -356,6 +374,8 @@ authors:
 openalex:
   api_key_env: OPENALEX_API_KEY  # optional; env var name, never the key itself
   include_xpac: false
+  source_types:                  # optional: canonical type of a source's articles
+    S5000000000: conference      # a proceedings series registered as a journal
 
 output:
   path: publications.json
@@ -366,6 +386,18 @@ curation:                        # optional; defaults shown, relative to config
   overrides: overrides.yml
   tags: tags.yml
 ```
+
+`source_types` maps an OpenAlex source id (bare, `S` and digits) to a
+canonical type, for the raw types `article`, `review` and `data-paper` at
+that source as the primary one. It decides before the source's own type and
+before dedup; everything else there (an erratum, an editorial) keeps its
+type, and a `type` override on one work still wins, being applied after the
+merge. It exists for proceedings series their publishers register as
+journals, which nothing upstream tells from a journal. erga ships no list:
+which series counts as which is the consumer's judgement. An id or type of
+the wrong form fails the load; a well-formed id no fetched work carries is
+silent, so a series can be listed before its first paper arrives. `verify`
+types its finds through the same map.
 
 `home` is a ROR id, bare or as a ror.org URL, or a list of them, and it is
 read by nothing but the contamination check. It says where these people's
