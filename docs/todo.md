@@ -3,7 +3,7 @@
 ## Next steps (30-12-2026)
 
 First, then any order:
-- With Thomas: settle the type `journal` branch (High) from `local/goal-report-2026-12-30.md`, then merge, release, and tell both sites.
+- Session: merge the type `journal` branch (High), release it, and tell both sites (draft notes in `local/goal-report-2026-12-30.md`).
 - Triage the two inbox entries with Thomas: the `local/` cleanup pass, and an index printed as the venue.
 - Session, smaller: `corpus=all` for `include_xpac` (Normal); the Greek manual-id hash; the measure-first batch (`local/xpac-measure/`); or the default-drop Low item.
 - Session: reshape this list to the convention (11 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
@@ -14,17 +14,17 @@ First, then any order:
   (dpsd-new, 2026-11-25): built and measured on branch `journal-type`,
   2026-12-30, with `data-paper`, `letter` and the per-source setting
   `openalex.source_types` (requirements, the type vocabulary and section
-  5). Left: Thomas confirms the setting's name and form; merge; release,
-  naming in the notes that `exclude_types: [other]` now drops unplaced
+  5), its name and form confirmed. Left: merge; release, naming in the
+  notes that `exclude_types: [other]` now drops unplaced
   articles; send both sites their corrections (drafts in the report);
   dpsd-new can retire its 16 per-work overrides for seven source ids.
   Merging types for display is the site's (declined, 2026-11-26)
+
+## Normal
 - Five OpenAlex types are in neither type table (2026-12-30):
   `book-review`, `retraction`, `standard`, `study-registration`,
   `supplementary-materials`. No consumer has met one, and the build warns
   when one arrives; settle them before v1.0 freezes the vocabulary
-
-## Normal
 - Measure how accurate the published lists are: a seeded random sample (100 works from dpsd-new, 50 from smartmove-site), each checked by a session against the publisher's page or another independent source. Count wrong person, wrong type and wrong details separately, and works nothing could confirm apart
 - Reshape this list to the convention's ~2 lines an item: each action as one line, its measurements and cases moved into the docs they belong to (its own session; `~/projects/claude-code-config/docs/todo-convention.md`)
 - Send `corpus=all` instead of `include_xpac=true`: OpenAlex deprecated the legacy flag (help.openalex.org/api/deprecations, read 2026-12-13; still works, and combining both is an error). Same 118 works either way on one live profile (2026-12-13). Switch `_works_params`, keep the config option's name, confirm counts live; release notes only, no consumer sets it
