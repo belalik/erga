@@ -69,6 +69,8 @@ def test_map_type_vocabulary() -> None:
     assert map_type({"type": "peer-review"}) == "other"
     assert map_type({"type": "conference-abstract"}) == "other"
     assert map_type({"type": "report"}) == "other"
+    # A letter to the editor stays other even in a journal.
+    assert map_type(at_source("letter", "journal")) == "other"
     assert map_type({"type": None}) == "other"
     assert map_type({}) == "other"
 
@@ -122,6 +124,7 @@ def test_unmapped_types_flags_only_undecided_vocabulary() -> None:
         {"type": "article"},  # mapped
         {"type": "data-paper"},  # mapped since 2026-12-30
         {"type": "erratum"},  # deliberately other
+        {"type": "letter"},
         {"type": "peer-review"},
         {"type": "conference-abstract"},
         {"type": "report"},

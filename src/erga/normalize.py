@@ -34,15 +34,25 @@ TYPE_MAP = {
 }
 
 # Raw types deliberately left in "other": corrections, special-issue front
-# matter and peer reviews (referee reports, author responses) are not
-# research outputs, paratext is other by definition. A conference abstract
+# matter, letters (replies and comments) and peer reviews (referee reports,
+# author responses) are not research outputs, paratext is other by
+# definition. A conference abstract
 # stays "other" rather than pass for a conference paper: a full paper
 # misfiled as one under-claims visibly and an override fixes it. Reports
 # have no canonical type; whether they earn one is a pre-v1.0 question.
 # Raw "other" belongs here too — upstream already classified it, so the
 # fallback is an identity and a warning would alarm without informing.
 KNOWN_OTHER_TYPES = frozenset(
-    {"conference-abstract", "editorial", "erratum", "other", "paratext", "peer-review", "report"}
+    {
+        "conference-abstract",
+        "editorial",
+        "erratum",
+        "letter",
+        "other",
+        "paratext",
+        "peer-review",
+        "report",
+    }
 )
 
 
