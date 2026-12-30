@@ -1100,6 +1100,10 @@ scheduling, the `v1` tag policy, how CI exercises it) lives in
   comes back short is walked again, and after three tries the fetch fails
   and the output in place stays (stage 3). The docs say a key is needed
   past one page.
+- **v0.10.0** (released 2026-12-30): `journal` only at a journal source,
+  `data-paper` under the same rule, `letter` knowingly `other`, and
+  `openalex.source_types`, a canonical type per source id (sections 3
+  and 5).
 - **CSL-JSON and BibTeX emitters** slot in after v0.1 as demand warrants,
   before the v1.0 promotion push.
 - **v1.0**: strong README (before/after dedup story, head-on "why not

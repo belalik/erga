@@ -11,7 +11,7 @@ authors:
 repository-code: "https://github.com/belalik/erga"
 url: "https://github.com/belalik/erga"
 license: MIT
-version: 0.9.9
+version: 0.10.0
 date-released: "2026-12-30"
 keywords:
   - publications

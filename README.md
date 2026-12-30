@@ -205,9 +205,9 @@ use to commit or open pull requests.
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: belalik/erga@v0.9.9
+- uses: belalik/erga@v0.10.0
   with:
-    version: "0.9.9"                 # pin explicitly; no default
+    version: "0.10.0"                 # pin explicitly; no default
     config: _data/erga.yml
     api-key: ${{ secrets.OPENALEX_API_KEY }}   # needed past 100 works
 ```
@@ -226,9 +226,9 @@ permissions:
 
 steps:
   - uses: actions/checkout@v5
-  - uses: belalik/erga@v0.9.9
+  - uses: belalik/erga@v0.10.0
     with:
-      version: "0.9.9"
+      version: "0.10.0"
       config: _data/erga.yml
       api-key: ${{ secrets.OPENALEX_API_KEY }}
   - run: |
@@ -254,9 +254,9 @@ permissions:
 
 steps:
   - uses: actions/checkout@v5
-  - uses: belalik/erga@v0.9.9
+  - uses: belalik/erga@v0.10.0
     with:
-      version: "0.9.9"
+      version: "0.10.0"
       config: _data/erga.yml
       api-key: ${{ secrets.OPENALEX_API_KEY }}
       summary: ${{ runner.temp }}/publications-summary.md
