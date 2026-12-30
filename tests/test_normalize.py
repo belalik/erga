@@ -99,6 +99,32 @@ def test_map_type_journal_only_at_a_journal_source(raw_type: str) -> None:
     assert map_type({"type": raw_type, "primary_location": None}) == "other"
 
 
+@pytest.mark.parametrize("raw_type", ["article", "review", "data-paper"])
+def test_map_type_a_configured_source_decides_an_articles_type(raw_type: str) -> None:
+    # A proceedings series registered as a journal, and a journal OpenAlex
+    # knows only through an index.
+    configured = {"S5": "conference", "S6": "journal"}
+    assert map_type(at_source(raw_type, "journal", "S5"), configured) == "conference"
+    assert map_type(at_source(raw_type, "repository", "S6"), configured) == "journal"
+    assert map_type(at_source(raw_type, "conference", "S6"), configured) == "journal"
+    # Its neighbours keep the source rule, an id it merely begins included.
+    assert map_type(at_source(raw_type, "journal", "S55"), configured) == "journal"
+    assert map_type({"type": raw_type}, configured) == "other"
+
+
+def test_map_type_a_configured_source_leaves_other_raw_types_alone() -> None:
+    configured = {"S5": "conference"}
+    for raw_type, expected in (
+        ("erratum", "other"),
+        ("editorial", "other"),
+        ("letter", "other"),
+        ("book-chapter", "book-chapter"),
+        ("dataset", "dataset"),
+        ("software-paper", "journal"),
+    ):
+        assert map_type(at_source(raw_type, "journal", "S5"), configured) == expected
+
+
 def test_map_type_conference_from_source() -> None:
     raw = {"type": "article", "primary_location": {"source": {"type": "conference"}}}
     assert map_type(raw) == "conference"

@@ -259,11 +259,11 @@ def _byline_tails(works: list[Work], bylines: dict[str, str]) -> dict[str, str]:
     }
 
 
-def _normalized(raws: list[dict[str, Any]]) -> list[Work]:
-    """Raw finds as canonical records, the venue chosen as a build chooses
-    it: a book series is held back, never printed as the volume."""
+def _normalized(raws: list[dict[str, Any]], config: Config) -> list[Work]:
+    """Raw finds as canonical records, venue and type chosen as a build
+    chooses them: a book series is held back, never printed as the volume."""
     series_names = book_series_names(raws)
-    return [normalize_work(raw, {}, {}, {}, series_names) for raw in raws]
+    return [normalize_work(raw, {}, {}, {}, series_names, config.source_types) for raw in raws]
 
 
 def _as_built(
@@ -321,7 +321,7 @@ def _byline_candidates(
             if byline is not None and work_id not in bylines:
                 bylines[work_id] = byline
                 raws.append(raw)
-    return _as_built(_normalized(raws), config, overrides), bylines, skipped
+    return _as_built(_normalized(raws, config), config, overrides), bylines, skipped
 
 
 def _unlinked_lines(
@@ -456,7 +456,7 @@ def _xpac_lines(
             strip_openalex_host(raw["id"]): raw
             for raw in client.fetch_works(own_ids, include_xpac=True)
         }
-        works = _normalized(list(raws.values()))
+        works = _normalized(list(raws.values()), config)
         # Keys as dedup reads them, before the merge and its overrides
         # (`holds_group` reads the curated ones too); a keep_distinct record
         # has no title key.

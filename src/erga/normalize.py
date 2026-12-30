@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import re
 from collections import Counter
+from collections.abc import Mapping
 from typing import Any
 
 from erga.model import Work, WorkAuthor, clean_doi, normalize_orcid
@@ -133,7 +134,7 @@ def is_machine_translation(title: str) -> bool:
     return title.rstrip().endswith(MACHINE_TRANSLATION_TAGS)
 
 
-def map_type(raw: dict[str, Any]) -> str:
+def map_type(raw: dict[str, Any], source_types: Mapping[str, str] | None = None) -> str:
     """Canonical type, refined by the venue's source type.
 
     OpenAlex's "article" is also its default for a scraped PDF, a repository
@@ -144,11 +145,19 @@ def map_type(raw: dict[str, Any]) -> str:
     an understated type shows and an override fixes it, an overstated one
     passes unread. A software-paper at a journal source is a peer-reviewed
     article about software (SoftwareX, JOSS), not a software artifact.
+
+    `source_types`, the config's canonical type per source id, decides
+    first for those three raw types: a proceedings series its publisher
+    registers as a journal reads as one everywhere upstream. An erratum or
+    an editorial there keeps its own type.
     """
     raw_type = raw.get("type") or ""
     source = (raw.get("primary_location") or {}).get("source") or {}
     mapped = TYPE_MAP.get(raw_type, "other")
     if mapped == "journal":
+        configured = (source_types or {}).get(strip_openalex_host(source.get("id") or ""))
+        if configured:
+            return configured
         source_type = source.get("type")
         return source_type if source_type in ("journal", "conference") else "other"
     if raw_type == "software-paper" and source.get("type") == "journal":
@@ -339,6 +348,7 @@ def normalize_work(
     tracked_orcids: dict[str, str],
     tracked_names: dict[str, str],
     series_names: frozenset[str] = frozenset(),
+    source_types: Mapping[str, str] | None = None,
 ) -> Work:
     """Map one raw OpenAlex work to a canonical record.
 
@@ -366,7 +376,7 @@ def normalize_work(
         date=raw.get("publication_date"),
         venue=None if series else name,
         series=series,
-        type=map_type(raw),
+        type=map_type(raw, source_types),
         doi=clean_doi(raw["doi"]) if raw.get("doi") else None,
         cited_by_count=raw.get("cited_by_count") or 0,
         abstract=reconstruct_abstract(raw.get("abstract_inverted_index")),

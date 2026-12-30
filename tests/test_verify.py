@@ -1264,6 +1264,51 @@ def test_xpac_listing_keeps_out_an_excluded_type(tmp_path: Path) -> None:
     assert "    W2  A Paper Of His Kept Only In XPAC (2024)\n" in report
 
 
+def at_s5(raw: dict[str, object]) -> dict[str, object]:
+    raw["primary_location"] = {"source": {"id": "https://openalex.org/S5", "type": "journal"}}
+    return raw
+
+
+def test_unlinked_bylines_are_typed_by_the_configured_sources(tmp_path: Path) -> None:
+    output = tmp_path / "publications.json"
+    write_published(output, [])
+    transport = FakeTransport()
+    add_search(transport, "Priya Nair", listing([]))
+    finds: list[list[object]] = [
+        [at_s5(raw_work("W1", "Read At The Symposium")), raw_work("W2", "Printed In The Journal")]
+    ]
+    add_byline_search(transport, PRIYA_BYLINES, finds)
+    config = Config(
+        mailto="m@example.org",
+        authors=[AuthorConfig(name="Priya Nair")],
+        output_path=output,
+        source_types={"S5": "conference"},
+        exclude_types=frozenset({"conference"}),
+    )
+
+    report, _ = verify_report(config, make_client(transport))
+
+    assert "W2  Printed" in report
+    assert "W1  " not in report
+
+
+def test_xpac_listing_is_typed_by_the_configured_sources(tmp_path: Path) -> None:
+    output = tmp_path / "publications.json"
+    write_published(output, [])
+    pages: list[list[object]] = [
+        [at_s5(raw_work("W1", "Read At The Symposium")), raw_work("W2", "Printed In The Journal")]
+    ]
+    transport = xpac_transport(pages, in_default=[])
+    config = xpac_config(
+        output, source_types={"S5": "conference"}, exclude_types=frozenset({"conference"})
+    )
+
+    report, _ = verify_report(config, make_client(transport))
+
+    assert "W2  Printed" in report
+    assert "W1  " not in report
+
+
 def test_xpac_listing_is_uncapped_newest_first(tmp_path: Path) -> None:
     output = tmp_path / "publications.json"
     write_published(output, [])

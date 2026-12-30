@@ -426,7 +426,9 @@ def build(
 
     series_names = book_series_names(raw_works)
     works = manual + [
-        normalize_work(raw, tracked_ids, tracked_orcids, tracked_names, series_names)
+        normalize_work(
+            raw, tracked_ids, tracked_orcids, tracked_names, series_names, config.source_types
+        )
         for raw in raw_works
     ]
     stats.manual = len(manual)

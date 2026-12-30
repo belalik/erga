@@ -15,6 +15,7 @@ from erga.model import bare_ror, normalize_orcid, validate_work_type
 
 _ORCID_RE = re.compile(r"^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$")
 _OPENALEX_AUTHOR_RE = re.compile(r"^A\d+$")
+_OPENALEX_SOURCE_RE = re.compile(r"S\d+")
 # A ROR id is "0" then six characters of a base32 alphabet without i, l, o
 # and u, then two check digits. The checksum is not verified here: a
 # well-formed id that names no institution fails at resolution, with a
@@ -90,6 +91,8 @@ class Config:
     home: tuple[str, ...] | None = None
     api_key_env: str = "OPENALEX_API_KEY"
     include_xpac: bool = False
+    # OpenAlex source id -> canonical type of the articles there (map_type).
+    source_types: dict[str, str] = field(default_factory=dict)
     output_path: Path = Path("publications.json")
     exclude_types: frozenset[str] = frozenset()
     manual_path: Path = Path("manual.yml")
@@ -183,6 +186,20 @@ def _section(data: dict[str, Any], key: str, path: Path, allowed: set[str]) -> d
     return section
 
 
+def _parse_source_types(value: Any, where: str) -> dict[str, str]:
+    """The canonical type set for each OpenAlex source id. Strict on both
+    sides: a source no work carries would match nothing and say nothing."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ConfigError(f"{where}: must map OpenAlex source ids to types")
+    for source_id, work_type in value.items():
+        if not isinstance(source_id, str) or not _OPENALEX_SOURCE_RE.fullmatch(source_id):
+            raise ConfigError(f"{where}: invalid OpenAlex source id {source_id!r}")
+        validate_work_type(work_type, f"{where}: {source_id}")
+    return dict(value)
+
+
 def load_config(path: Path) -> Config:
     """Load and validate erga.yml; relative paths resolve against its directory."""
     data = load_yaml(path, dict)
@@ -203,7 +220,7 @@ def load_config(path: Path) -> Config:
         raise ConfigError(f"{path}: 'authors' must be a non-empty list")
     authors = [_parse_author(entry, path, i, home) for i, entry in enumerate(raw_authors)]
 
-    openalex = _section(data, "openalex", path, {"api_key_env", "include_xpac"})
+    openalex = _section(data, "openalex", path, {"api_key_env", "include_xpac", "source_types"})
     output = _section(data, "output", path, {"path", "exclude_types"})
     curation = _section(data, "curation", path, {"manual", "overrides", "tags"})
 
@@ -219,6 +236,9 @@ def load_config(path: Path) -> Config:
         home=home,
         api_key_env=str(openalex.get("api_key_env", "OPENALEX_API_KEY")),
         include_xpac=bool(openalex.get("include_xpac", False)),
+        source_types=_parse_source_types(
+            openalex.get("source_types"), f"{path}: openalex.source_types"
+        ),
         output_path=base / str(output.get("path", "publications.json")),
         exclude_types=frozenset(exclude_types),
         manual_path=base / str(curation.get("manual", "manual.yml")),

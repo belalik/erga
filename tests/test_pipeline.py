@@ -60,16 +60,17 @@ def _build(
     crossref: tuple[tuple[str, dict[str, Any]], ...] = (),
     openalex_routes: tuple[Route, ...] = (),
     explain_removals: bool = False,
+    settings: str = "",
 ) -> BuildStats:
     """Fetched works through a real build, both members by openalex_id;
-    `crossref` answers each bare DOI with its message, and
-    `openalex_routes` go ahead of the fetch's own."""
+    `crossref` answers each bare DOI with its message, `openalex_routes`
+    go ahead of the fetch's own, and `settings` ends the config file."""
     (tmp_path / "erga.yml").write_text(
         "mailto: you@example.org\n"
         "authors:\n"
         "  - name: Josiah Carberry\n    openalex_id: A5000000001\n"
         "  - name: Ann Colleague\n    openalex_id: A5000000002\n"
-        "output:\n  path: publications.json\n",
+        "output:\n  path: publications.json\n" + settings,
         encoding="utf-8",
     )
     if overrides is not None:
@@ -382,6 +383,41 @@ def test_a_translation_carrying_its_originals_doi_cannot_win_the_merge() -> None
     )
     kept = curate([translation, original], [], frozenset(), BuildStats())
     assert [(w.id, w.title) for w in kept] == [("W1", "Neurosurgery training")]
+
+
+def test_a_build_types_a_configured_sources_articles_and_overrides_win(tmp_path: Path) -> None:
+    source = {
+        "id": "https://openalex.org/S5000000001",
+        "display_name": "Procedia Psychoceramica",
+        "type": "journal",
+    }
+    raws: list[dict[str, Any]] = [
+        {
+            "id": f"https://openalex.org/{work_id}",
+            "title": title,
+            "publication_year": 2026,
+            "type": raw_type,
+            "primary_location": {"source": source},
+            "authorships": [COLLEAGUE],
+        }
+        for work_id, title, raw_type in (
+            ("W1", "A Paper Read At The Symposium", "article"),
+            ("W2", "A Correction To That Paper", "erratum"),
+            ("W3", "The Keynote As Its Editors Printed It", "article"),
+        )
+    ]
+    _build(
+        tmp_path,
+        raws,
+        overrides="- id: W3\n  type: book-chapter\n",
+        settings="openalex:\n  source_types:\n    S5000000001: conference\n",
+    )
+    works = json.loads((tmp_path / "publications.json").read_text(encoding="utf-8"))["works"]
+    assert {w["id"]: w["type"] for w in works} == {
+        "W1": "conference",
+        "W2": "other",
+        "W3": "book-chapter",
+    }
 
 
 def test_exclude_by_type_filters_fetched_records() -> None:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -34,6 +35,43 @@ def test_minimal_config_defaults(tmp_path: Path) -> None:
     author = config.authors[0]
     assert author.orcid == "0000-0002-1825-0097"
     assert author.match_names() == {"josiah carberry"}
+
+
+def test_source_types_map_source_ids_to_canonical_types(tmp_path: Path) -> None:
+    text = MINIMAL + "openalex:\n  source_types:\n    S5000000001: conference\n    S2: other\n"
+    config = load_config(write_config(tmp_path, text))
+    assert config.source_types == {"S5000000001": "conference", "S2": "other"}
+    # Nothing configured, or a key left with its entries commented out.
+    assert load_config(write_config(tmp_path, MINIMAL)).source_types == {}
+    empty = MINIMAL + "openalex:\n  source_types:\n"
+    assert load_config(write_config(tmp_path, empty)).source_types == {}
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        ("{s5: conference}", "invalid OpenAlex source id 's5'"),
+        ("{A5000000001: conference}", "invalid OpenAlex source id 'A5000000001'"),
+        ("{5: conference}", "invalid OpenAlex source id 5"),
+        ('{"S5 ": conference}', "invalid OpenAlex source id 'S5 '"),
+        ('{"S5\\n": conference}', "invalid OpenAlex source id"),
+        ('{"https://openalex.org/S5": conference}', "invalid OpenAlex source id"),
+        ("{S5: proceedings}", "type 'proceedings' is not one of"),
+        ("{S5: conference-paper}", "type 'conference-paper' is not one of"),
+        ("{S5: null}", "type None is not one of"),
+        ("{S5: [conference]}", "is not one of"),
+        ("[S5]", "must map OpenAlex source ids to types"),
+        ("[]", "must map OpenAlex source ids to types"),
+        ("conference", "must map OpenAlex source ids to types"),
+    ],
+)
+def test_source_types_refuse_a_bad_id_type_or_shape(
+    tmp_path: Path, entry: str, message: str
+) -> None:
+    text = MINIMAL + f"openalex:\n  source_types: {entry}\n"
+    with pytest.raises(ConfigError, match=re.escape(message)) as excinfo:
+        load_config(write_config(tmp_path, text))
+    assert "openalex.source_types" in str(excinfo.value)
 
 
 def test_full_config(tmp_path: Path) -> None:
