@@ -1,9 +1,8 @@
 # TODO
 
-## Next steps (13-12-2026)
+## Next steps (30-12-2026)
 
-First, then any order:
-- Release 0.9.9 (`docs/release.md`): the sorted, count-checked cursor walk and the keyless docs, on main since `12ebe76`. Then route both consumers a note to pin it: smartmove-site reported the gap, dpsd-new walks the same way.
+Any order:
 - Session: the type `journal` (High), now with `data-paper` and `letter`, measuring both consumers first.
 - Session, smaller: `corpus=all` for `include_xpac` (Normal); the Greek manual-id hash; the measure-first batch (`local/xpac-measure/`); or the default-drop Low item.
 - Session: reshape this list to the convention (11 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
