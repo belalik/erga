@@ -3,7 +3,7 @@
 Both stages share one ranking: manual entries first, then version-of-record
 over repository deposits, then has-DOI, citation count, newest, with the
 smallest id as the deterministic tiebreak. The winner inherits abstract and
-open-access URL from the copies it absorbs.
+open-access URL from the copies it absorbs, and an unplaced article its type.
 """
 
 from __future__ import annotations
@@ -77,12 +77,18 @@ def merge_group(group: list[Work]) -> Work:
     No explicit tiebreak needed: the numeric W-id is unique per OpenAlex
     record, and equally-ranked manual entries keep manual.yml order via
     sort stability.
+
+    An unplaced article (`Work.unplaced`) takes the type of the best-ranked
+    copy that is a journal or conference one: rank looks at citations and
+    ids, so a scraped copy can win over the one the journal holds.
     """
     ordered = sorted(group, key=_rank_key, reverse=True)
     winner = ordered[0]
     for absorbed in ordered[1:]:
         winner.abstract = winner.abstract or absorbed.abstract
         winner.open_access_url = winner.open_access_url or absorbed.open_access_url
+        if winner.unplaced and absorbed.type in ("journal", "conference"):
+            winner.type, winner.unplaced = absorbed.type, False
     return winner
 
 

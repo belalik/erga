@@ -15,7 +15,7 @@ from erga.model import bare_ror, normalize_orcid, validate_work_type
 
 _ORCID_RE = re.compile(r"^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$")
 _OPENALEX_AUTHOR_RE = re.compile(r"^A\d+$")
-_OPENALEX_SOURCE_RE = re.compile(r"S\d+")
+_OPENALEX_SOURCE_RE = re.compile(r"S[1-9][0-9]*")
 # A ROR id is "0" then six characters of a base32 alphabet without i, l, o
 # and u, then two check digits. The checksum is not verified here: a
 # well-formed id that names no institution fails at resolution, with a
@@ -187,8 +187,10 @@ def _section(data: dict[str, Any], key: str, path: Path, allowed: set[str]) -> d
 
 
 def _parse_source_types(value: Any, where: str) -> dict[str, str]:
-    """The canonical type set for each OpenAlex source id. Strict on both
-    sides: a source no work carries would match nothing and say nothing."""
+    """The canonical type set for each OpenAlex source id. A malformed id
+    is refused, since it could never match; a well-formed one no fetched
+    work carries is not reported, so a series can be listed ahead of its
+    first paper."""
     if value is None:
         return {}
     if not isinstance(value, dict):

@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from conftest import HOMONYM
-from erga.dedup import dedup_by_doi
+from erga.dedup import cluster_by_title, dedup_by_doi
 from erga.normalize import (
     book_series_names,
     foreign_orcids,
@@ -123,6 +123,56 @@ def test_map_type_a_configured_source_leaves_other_raw_types_alone() -> None:
         ("software-paper", "journal"),
     ):
         assert map_type(at_source(raw_type, "journal", "S5"), configured) == expected
+    # Set to "journal", since "conference" would hide a changed conference-paper.
+    for raw_type in ("conference-paper", "preprint", "software-paper"):
+        raw = at_source(raw_type, "repository", "S5")
+        assert map_type(raw, {"S5": "journal"}) == map_type(raw) != "journal"
+
+
+def test_map_type_a_configured_source_may_be_of_any_type_or_none() -> None:
+    assert map_type(at_source("article", "journal", "S5"), {"S5": "book-chapter"}) == "book-chapter"
+    assert map_type(at_source("article", "journal", "S5"), {"S5": "other"}) == "other"
+    assert map_type(at_source("article", None, "S5"), {"S5": "conference"}) == "conference"
+
+
+def merged_type(*raws: dict[str, Any], source_types: dict[str, str] | None = None) -> str:
+    """The type one title's copies are published with, whatever wins."""
+    works = [
+        normalize_work(
+            {"id": f"https://openalex.org/W{n}", "title": "One Paper In Several Copies", **raw},
+            {},
+            {},
+            {},
+            source_types=source_types,
+        )
+        for n, raw in enumerate(raws, 1)
+    ]
+    (work,) = cluster_by_title(dedup_by_doi(works))
+    assert work.id == f"W{len(raws)}"  # the newest copy wins, so the last given
+    return work.type
+
+
+def test_a_merge_types_an_unplaced_article_from_the_copy_that_has_a_source() -> None:
+    unplaced: dict[str, Any] = {"type": "article", "primary_location": {"source": None}}
+    deposit = at_source("article", "repository")
+    for winner in (unplaced, deposit):
+        assert merged_type(at_source("article", "journal"), winner) == "journal"
+        assert merged_type(at_source("conference-paper", None), winner) == "conference"
+        assert merged_type(at_source("book-chapter", None), winner) == "other"
+        assert merged_type(unplaced, winner) == "other"
+    configured = {"S5": "conference", "S6": "other"}
+    in_series = at_source("article", "journal", "S5")
+    assert merged_type(in_series, unplaced, source_types=configured) == "conference"
+    # The best-ranked copy that knows, across both merge stages.
+    doi = "https://doi.org/10.5555/one"
+    journal = {**at_source("article", "journal"), "doi": doi}
+    assert merged_type(journal, {**unplaced, "doi": doi}) == "journal"
+    assert merged_type(at_source("conference-paper", None), journal | unplaced) == "conference"
+    # An "other" somebody decided stays: an erratum, a source set to other.
+    assert merged_type(at_source("article", "journal"), {"type": "erratum"}) == "other"
+    set_to_other = at_source("article", "journal", "S6")
+    placed = at_source("article", "journal")
+    assert merged_type(placed, set_to_other, source_types=configured) == "other"
 
 
 def test_map_type_conference_from_source() -> None:

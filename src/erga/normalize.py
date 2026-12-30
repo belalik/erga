@@ -165,6 +165,17 @@ def map_type(raw: dict[str, Any], source_types: Mapping[str, str] | None = None)
     return mapped
 
 
+def is_unplaced(raw: dict[str, Any], source_types: Mapping[str, str] | None = None) -> bool:
+    """Whether map_type fell back to "other" for an article, review or data
+    paper because no source places it, not because the config says so."""
+    source = (raw.get("primary_location") or {}).get("source") or {}
+    return (
+        TYPE_MAP.get(raw.get("type") or "") == "journal"
+        and strip_openalex_host(source.get("id") or "") not in (source_types or {})
+        and map_type(raw) == "other"
+    )
+
+
 # Source types that name where a work is hosted, not what it is part of.
 # OpenAlex files book chapters under the publisher's e-book platform
 # ("Springer eBooks", "Routledge eBooks"; 40 of a consumer's chapters moved
@@ -377,6 +388,7 @@ def normalize_work(
         venue=None if series else name,
         series=series,
         type=map_type(raw, source_types),
+        unplaced=is_unplaced(raw, source_types),
         doi=clean_doi(raw["doi"]) if raw.get("doi") else None,
         cited_by_count=raw.get("cited_by_count") or 0,
         abstract=reconstruct_abstract(raw.get("abstract_inverted_index")),

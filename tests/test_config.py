@@ -53,6 +53,8 @@ def test_source_types_map_source_ids_to_canonical_types(tmp_path: Path) -> None:
         ("{s5: conference}", "invalid OpenAlex source id 's5'"),
         ("{A5000000001: conference}", "invalid OpenAlex source id 'A5000000001'"),
         ("{5: conference}", "invalid OpenAlex source id 5"),
+        ("{S05: conference}", "invalid OpenAlex source id 'S05'"),
+        ('{"S\\u0665": conference}', "invalid OpenAlex source id"),  # an Arabic-Indic digit
         ('{"S5 ": conference}', "invalid OpenAlex source id 'S5 '"),
         ('{"S5\\n": conference}', "invalid OpenAlex source id"),
         ('{"https://openalex.org/S5": conference}', "invalid OpenAlex source id"),

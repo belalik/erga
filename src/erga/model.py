@@ -122,6 +122,10 @@ class Work:
     # is final, since the backfill fills nothing already set; `venue: null`
     # means unknown, which the backfill fills, this fallback included.
     series: str | None = None
+    # Internal only: an article at no journal, conference or configured
+    # source, so its "other" says nothing was known, not that something was;
+    # a merge lets a copy that knows better supply the type.
+    unplaced: bool = False
     # Internal only, set from overrides; never serialized.
     keep_distinct: bool = False
     # Internal only: exempts the record from the exclude_types filter. Set
