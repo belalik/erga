@@ -20,3 +20,11 @@ Seen with erga 0.9.8. Two journal papers without a DOI got a bibliographic index
 Proposal, for you to judge: when the chosen location's source is of type `repository` and its `raw_source_name` is non-empty and differs from the source's name, prefer `raw_source_name` as the venue. Not checked: how often `raw_source_name` on a repository location is junk or a collection name. One counter-case from the same config: `W2154905206` has a university repository location with an empty `raw_source_name`, so the empty case does occur.
 
 Trigger: a venue change or an addition whose venue is an index or an aggregator. Both are pinned with `venue` overrides at the consumer, which can go once a release handles the shape.
+
+## 2026-12-30, feedback from a consumer site: the works without a DOI, all looked up
+
+- **Provenance:** your sample of the same day pointed at the works without a DOI. All 72 were looked up in sources other than OpenAlex. 40 needed a change: 3 were second copies, 37 had a wrong or missing venue, type, year or author name.
+- **Repository or index as the venue:** 10 of the 37 (`W1482473282`, `W1554537417`, `W1675538427`, `W2279247432`, `W2343336507`, `W24280466`, `W3029822824`, `W3154144864`, `W40147707`, `W85639693`), more cases for the item you already have queued. In three of them one of OpenAlex's own locations holds the answer in `raw_source_name`: "Cybernetics and Human Knowing, 2012, 19 (4), pp.75-103" (not the primary location), "International Conference on Fracture; ICF10, Honolulu (USA) 2001", and a full citation with "Paper presented at International Conference of Museology, Mytilini". For theses the repository is never the venue; "PhD thesis, <university>" is what we set by hand each time.
+- **A duplicate that title matching cannot see:** `W2790040638` and `W83393807` have different titles but the same authors, year, volume, first and last page (3, 65-87). It is one paper. That combination could be a warning, not a merge.
+- **A wrong journal:** for the same pair OpenAlex names the Journal of Multimedia; the paper is in the Journal of Mobile Multimedia (ISSN 1550-4646), so other lists may show the wrong one too.
+- **Trigger:** when the repository-as-venue item is taken up.
