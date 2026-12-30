@@ -3,8 +3,8 @@
 ## Next steps (30-12-2026)
 
 First, then any order:
-- Session: measure how accurate the published lists are, by a random sample (Normal).
-- Triage the two inbox entries with Thomas: the `local/` cleanup pass, and an index printed as the venue.
+- Session: an index (zbMATH, ERIC) printed as the venue, from the inbox. Measure on the saved responses (`local/journal-type/saved/`) how often the record's own journal name can be trusted, then decide.
+- Thomas and a session: the `local/` cleanup pass, the other inbox entry.
 - Session, smaller: `corpus=all` for `include_xpac` (Normal); the Greek manual-id hash; the measure-first batch (`local/xpac-measure/`); or the default-drop Low item.
 - Session: reshape this list to the convention (10 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
 - Thomas: claim and clean his own OpenAlex profile, the watch case for the profile-claiming item (Normal).
@@ -17,7 +17,6 @@ First, then any order:
   `book-review`, `retraction`, `standard`, `study-registration`,
   `supplementary-materials`. No consumer has met one, and the build warns
   when one arrives; settle them before v1.0 freezes the vocabulary
-- Measure how accurate the published lists are: a seeded random sample (100 works from dpsd-new, 50 from smartmove-site), each checked by a session against the publisher's page or another independent source. Count wrong person, wrong type and wrong details separately, and works nothing could confirm apart
 - Reshape this list to the convention's ~2 lines an item: each action as one line, its measurements and cases moved into the docs they belong to (its own session; `~/projects/claude-code-config/docs/todo-convention.md`)
 - Send `corpus=all` instead of `include_xpac=true`: OpenAlex deprecated the legacy flag (help.openalex.org/api/deprecations, read 2026-12-13; still works, and combining both is an error). Same 118 works either way on one live profile (2026-12-13). Switch `_works_params`, keep the config option's name, confirm counts live; release notes only, no consumer sets it
 - Preprint/published pairs defeat DOI excludes (dpsd-new inbox,

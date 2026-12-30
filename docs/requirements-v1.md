@@ -1139,3 +1139,26 @@ a check whose output is proposed curation (Scopus decides which works
 belong, OpenAlex still supplies them), with enrichment optional and last;
 reasons, terms, stages and the 2026-11-08 access test: `docs/scopus.md`.
 
+
+## 13. Measured accuracy of the published lists (2026-12-30)
+
+A seeded random sample of both consumers' lists, built by 0.10.0 with
+their curation: 100 of 947 works and 50 of 202, each checked against
+sources other than OpenAlex (the DOI registry's deposit, the publisher's
+or proceedings' page, the member's ORCID record or CV), by rules fixed
+before the evidence was read.
+
+- Wrong person: none in either sample. With 95% confidence that is at
+  most 32 of the 947 works and 12 of the 202.
+- Wrong type: 3 and 2. Wrong details that mislead (a venue missing, or a
+  university's record system in its place): 2 and 0. Listed twice: 1 and
+  0. Works with any of these: 5 and 2.
+- The errors sit in the works without a DOI: 4 of the 5 sampled were
+  wrong, against none of the 95 with one on the same site (one of those
+  has a second copy listed, itself without a DOI). A consumer who wants a
+  better list checks its works without a DOI and leaves the rest.
+- The figures describe curated lists, not a raw build, and say nothing of
+  works missing. OpenAlex copies from the DOI registry, so an error in a
+  publisher's own deposit would pass unseen. DBLP's API and Springer's
+  article pages answered scripts with a bot check that day (status 202
+  and 200, no content), so neither served as a source.

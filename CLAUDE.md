@@ -94,7 +94,9 @@ builds from the same inputs each lost a different work. v0.10.0 types an
 article, review or data paper `journal` only at a journal source, else
 `other`, and lets a site type a source's articles
 (`openalex.source_types`); on both consumers only `type` changed, on 35
-works.
+works. Accuracy measured 2026-12-30 on 150 sampled works of the two
+curated lists: no wrong person, 7 works with a real error, 4 of them among
+the few without a DOI (section 13).
 See `docs/requirements-v1.md`
 for the v1 design, `docs/action.md` for the Action, and `docs/todo.md`
 for open work.
