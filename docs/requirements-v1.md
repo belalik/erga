@@ -1053,6 +1053,11 @@ scheduling, the `v1` tag policy, how CI exercises it) lives in
   longer misleads it (section 3, the XPAC paragraph); and `build`'s
   stranger-cluster warning counts only the works the curated list still
   holds, so excluding them quiets it (stage 4).
+- **v0.9.9** (released 2026-12-30): every cursor walk sorts on the
+  record id and must return exactly the records OpenAlex counts; one that
+  comes back short is walked again, and after three tries the fetch fails
+  and the output in place stays (stage 3). The docs say a key is needed
+  past one page.
 - **CSL-JSON and BibTeX emitters** slot in after v0.1 as demand warrants,
   before the v1.0 promotion push.
 - **v1.0**: strong README (before/after dedup story, head-on "why not
