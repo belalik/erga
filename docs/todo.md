@@ -6,7 +6,7 @@ First, then any order:
 - Session: measure how accurate the published lists are, by a random sample (Normal).
 - Triage the two inbox entries with Thomas: the `local/` cleanup pass, and an index printed as the venue.
 - Session, smaller: `corpus=all` for `include_xpac` (Normal); the Greek manual-id hash; the measure-first batch (`local/xpac-measure/`); or the default-drop Low item.
-- Session: reshape this list to the convention (11 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
+- Session: reshape this list to the convention (10 entries over the limit by `todo-shape.sh`, the Normal item), its own session.
 - Thomas: claim and clean his own OpenAlex profile, the watch case for the profile-claiming item (Normal).
 
 ## High
