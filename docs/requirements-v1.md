@@ -442,6 +442,16 @@ homonym profile that must not be fetched).
 
 All three survive every refresh; a missing file means "none".
 
+**Who decides about a single work** (Thomas, 2026-12-30). Never the
+maintainer of erga. Where a record names its journal or conference, the
+session decides and sends the correction to the site; where nothing does,
+the understated answer (`other`) stands and nobody is asked. Authors see
+their lists and report mistakes, which the site fixes with an override;
+small inaccuracies until then are accepted. Whose work it is outranks how
+it is labelled: a stranger's work on a member's page is the serious error,
+and a doubt the evidence cannot settle goes to that member through the
+site.
+
 - **`manual.yml`**: list of records the APIs miss. Fields mirror the output
   schema loosely: `title`, `authors` (string or list), `venue`, `year`,
   `date`, `doi`, `type`, `abstract`, `tags`. Authors are matched to

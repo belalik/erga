@@ -140,5 +140,8 @@ at the root wraps `uvx erga build`; it holds no logic of its own.
   no hosted service, no record sources beyond OpenAlex + manual entries
   (other sources only fill fields or check, as Crossref and ORCID do:
   requirements section 12)
+- Never ask Thomas to judge individual works: decide on evidence, else
+  leave `other`; a doubt about whose work it is goes to the member through
+  the site (requirements, section 6)
 - No `.claudeignore`, deliberately: every noise dir is gitignored and CC
   search respects `.gitignore`, so it would duplicate that for no gain
