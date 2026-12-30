@@ -28,3 +28,10 @@ Trigger: a venue change or an addition whose venue is an index or an aggregator.
 - **A duplicate that title matching cannot see:** `W2790040638` and `W83393807` have different titles but the same authors, year, volume, first and last page (3, 65-87). It is one paper. That combination could be a warning, not a merge.
 - **A wrong journal:** for the same pair OpenAlex names the Journal of Multimedia; the paper is in the Journal of Mobile Multimedia (ISSN 1550-4646), so other lists may show the wrong one too.
 - **Trigger:** when the repository-as-venue item is taken up.
+
+## 2026-12-30, feedback from a consumer site: an edited book OpenAlex holds without any names
+
+- **Provenance:** a member checked a list built with 0.10.0 and found one gap, a book they co-edited: `W4253103187`, type `book`, with an empty `authorships`. Its Crossref record (`10.1016/c2016-0-04188-8`, type `edited-book`) names no editors either, so neither source leads to a person. The rest of the list was confirmed correct.
+- **What the consumer did:** a manual entry plus the `edited-volume` tag, the editors taken from the publisher's page. It worked first time: one record added, nothing else changed.
+- **For you to judge:** nothing to fix in the fetch. A note in the docs may help, that edited books are a kind of gap to ask members about by name, since no build or `verify` output can show them.
+- **Trigger:** when the text on confirming lists with members is next edited.
