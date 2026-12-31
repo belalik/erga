@@ -45,3 +45,11 @@ The build with the pin exits 0 with no warning naming it, and its JSON is byte-i
 Proposal, for you to judge: when a pinned id comes back from OpenAlex under a different id, name both in a warning, and say the pin is redundant when the new id is the one the iD already gives. The case with more at stake was not seen here: a pin merged into an entity that is not the person's would bring that entity's works in, and the same warning would show it.
 
 Trigger: a pinned `openalex_id` whose author record returns another id.
+
+## 2026-12-31, feedback from a consumer site: an XPAC book whose author has no OpenAlex id is invisible to `verify`
+
+Seen with erga 0.10.0. A 2016 open textbook, `W6898768083` (DOI from DataCite), is `is_xpac: true`, and its one authorship has a name but a null author `id`. Three of its chapters sit on the author's profile (`A5020687746`) as DOI-less articles with no venue; the book itself is on no profile, so neither a fetch with `include_xpac` nor `verify`'s XPAC leads can name it. It was found by searching DataCite for the publisher's prefix and the author's surname.
+
+Proposal, for you to judge: a line in the docs on XPAC leads, that the list covers only works tied to a profile, and that DataCite's search by publisher prefix and surname finds the rest. Whether a search by byline over works with null author ids is worth building is your call; it would raise homonyms.
+
+Trigger: several DOI-less, venue-less works of one year on a profile that read like chapters of one book. One case, not measured further.
