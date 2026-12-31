@@ -35,3 +35,13 @@ Trigger: a venue change or an addition whose venue is an index or an aggregator.
 - **What the consumer did:** a manual entry plus the `edited-volume` tag, the editors taken from the publisher's page. It worked first time: one record added, nothing else changed.
 - **For you to judge:** nothing to fix in the fetch. A note in the docs may help, that edited books are a kind of gap to ask members about by name, since no build or `verify` output can show them.
 - **Trigger:** when the text on confirming lists with members is next edited.
+
+## 2026-12-31, feedback from a consumer site: a pinned `openalex_id` that OpenAlex merged away builds silently
+
+Seen with erga 0.10.0. A tracked person had an `orcid` and a pinned `openalex_id`, `A5136462918`. OpenAlex has since merged that entity into the one the iD resolves to: `api.openalex.org/authors/A5136462918` now answers with `A5076536574`, and a works filter on the old id returns the merged entity's works.
+
+The build with the pin exits 0 with no warning naming it, and its JSON is byte-identical to a build without the pin. So nothing is wrong in the output, but the pin is dead configuration that nobody is told about. The consumer's own comment expected such a merge to abort the build. `verify` on the same config also exits 0 without naming the old id.
+
+Proposal, for you to judge: when a pinned id comes back from OpenAlex under a different id, name both in a warning, and say the pin is redundant when the new id is the one the iD already gives. The case with more at stake was not seen here: a pin merged into an entity that is not the person's would bring that entity's works in, and the same warning would show it.
+
+Trigger: a pinned `openalex_id` whose author record returns another id.
